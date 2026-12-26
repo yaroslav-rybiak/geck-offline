@@ -1,10 +1,24 @@
-# Muse Wiki
+# G.E.C.K.O.
 
-Muse Wiki is an offline reference assistant for emergencies and prolonged outages. Search from the terminal or ask a local language model in AnythingLLM. The bridge finds relevant passages across the library and shows the local files you can open to check the answer.
+**General Emergency & Civilization Knowledge Offline**
 
-> An ice storm has knocked out heat, power and cell service in Alberta. Four of us are home, including a child and an older adult. How do we stay warm, manage drinking water and keep food safe?
+*Survive. Sustain. Rebuild.*
 
-For a question like this, Muse can bring together Alberta outage guidance, Health Canada food safety advice and a household supply checklist. Download the optional guides before going offline.
+What knowledge would you want on your laptop if the internet went down for a month?
+
+G.E.C.K.O. is an offline reference library and AI assistant for emergencies, self-reliance and community recovery. Search the documents directly from a terminal or ask a local language model in AnythingLLM. Once you have the files and software you need, both work offline.
+
+[Try a search](#try-it-without-a-model) · [Download more guides](#expand-the-library-before-going-offline) · [Set up local chat](#connect-local-chat)
+
+## From the first hour to long-term recovery
+
+| Goal | Questions to explore | Where to look |
+|---|---|---|
+| **Survive** | A flood has reached the breaker panel. How do we get out safely? | Emergency summaries, Canadian Red Cross and FEMA manuals |
+| **Sustain** | An ice storm has cut heat, water and cell service in Alberta. How do we keep four people warm and food safe? | Alberta outage guides, Health Canada and household checklists |
+| **Rebuild** | A displaced community needs a temporary settlement. How should we plan water supply, sanitation and shelter? | Sphere Handbook and practical sanitation guides |
+
+The chat bridge searches across collections, sends relevant passages to your model and lists the local files so you can check the answer. For the full range of examples, download the optional guides and manuals before going offline.
 
 **Check critical advice against the original sources.** The model can make mistakes, misapply a citation or take minutes to respond. In immediate danger, seek emergency help without waiting for a generated answer.
 
@@ -24,7 +38,12 @@ A fresh clone includes **81 Wikipedia articles and seven emergency summaries**. 
 
 ## Try it without a model
 
-Use Python 3.9+ with SQLite FTS5. Run the commands from the repository root in a POSIX shell. Terminal search and the chat bridge use the Python standard library.
+Use Python 3.9+ with SQLite FTS5 and a POSIX shell. Terminal search and the chat bridge use the Python standard library. If you already have a local copy, start in the repository root and skip the clone step.
+
+```sh
+git clone https://github.com/yaroslav-rybiak/geck-offline.git
+cd geck-offline
+```
 
 ```sh
 python3 -m unittest
@@ -77,6 +96,8 @@ python3 muse_search.py 'What is an aftershock?'
 
 ## Connect local chat
 
+The tested macOS setup uses Muse Glimmer. The launcher, Python scripts and settings still use the Muse name. To run G.E.C.K.O. with another compatible GGUF model, follow the [manual setup](#manual-setup-and-anythingllm-settings).
+
 ### macOS launcher for the tested setup
 
 [Start-Muse-Offline.command](Start-Muse-Offline.command) expects Ollama with its bundled `llama-server`, the `ollama` CLI and AnythingLLM in the standard macOS installation locations. Place `Muse-Glimmer-1.5-30B-abliterated-Mix-12G.gguf` in the project root. The launcher also needs `nomic-embed-text-v1.5.Q4_K_M.gguf` there unless Ollama already has `nomic-embed-local`.
@@ -115,7 +136,7 @@ You need a compatible GGUF chat model, a local llama-server executable and a cha
    What is an uninterruptible power supply?
    ```
 
-5. Look for `Library search` in the bridge terminal. Check citations against the files. The bridge asks Muse to cite supported claims inline with `[filename.md]`. It appends **Local sources retrieved** to ordinary text answers when it supplied excerpts. This lists all files sent to the model, including ones it may have ignored. AnythingLLM source cards reflect its own retrieval.
+5. Look for `Library search` in the bridge terminal. Check citations against the files. The bridge asks the model to cite supported claims inline with `[filename.md]`. It appends **Local sources retrieved** to ordinary text answers when it supplied excerpts. This lists all files sent to the model, including ones it may have ignored. AnythingLLM source cards reflect its own retrieval.
 
    Copy a source path into Finder with Shift+Command+G. Manuals use PDF viewer page numbers. Citations contain absolute filesystem paths, so review them before sharing transcripts.
 
@@ -123,11 +144,11 @@ Press Ctrl-C in each terminal to stop. Restore the client's previous provider se
 
 ## How retrieval works
 
-The bridge forwards model listing and chat completion requests to `127.0.0.1:8001`. For the latest user text, SQLite FTS5 ranks passages with BM25. A small offline vocabulary in `muse_search.py` expands everyday phrases such as “clean water” and “lost power”. Search boosts matching article titles and passages covering multiple concepts, and limits expanded results to three passages per article. For Wikipedia exports it skips end matter beginning at See also, References or External links. Phrases outside the vocabulary still use keyword search. The search takes turns across clauses and question lines and supplies roughly 6,100 characters of excerpts. Muse can offer practical advice beyond the excerpts. The bridge asks it to cite filenames only for supported claims and explain important uncertainties.
+The bridge forwards model listing and chat completion requests to `127.0.0.1:8001`. For the latest user text, SQLite FTS5 ranks passages with BM25. A small offline vocabulary in `muse_search.py` expands everyday phrases such as “clean water” and “lost power”. Search boosts matching article titles and passages covering multiple concepts, and limits expanded results to three passages per article. For Wikipedia exports it skips end matter beginning at See also, References or External links. Phrases outside the vocabulary still use keyword search. The search takes turns across clauses and question lines and supplies roughly 6,100 characters of excerpts. The model can offer practical advice beyond the excerpts. The bridge asks it to cite filenames only for supported claims and explain important uncertainties.
 
-Automatic search filters weak matches and keeps the client’s system prompt, context and chat history. The bridge has no persistent memory of its own. Muse can use only the history and memories the client sends. Use AnythingLLM chat mode and remove any workspace instruction that limits answers to documents if you want broader advice.
+Automatic search filters weak matches and keeps the client’s system prompt, context and chat history. The bridge has no persistent memory of its own. The model can use only the history and memories the client sends. Use AnythingLLM chat mode and remove any workspace instruction that limits answers to documents if you want broader advice.
 
-The optional `wiki:` prefix relaxes the match filter and replaces recognized AnythingLLM retrieval context with local excerpts. Muse can still use its own knowledge. With no matching passages, the bridge forwards the original request unchanged.
+The optional `wiki:` prefix relaxes the match filter and replaces recognized AnythingLLM retrieval context with local excerpts. The model can still use its own knowledge. With no matching passages, the bridge forwards the original request unchanged.
 
 ## Privacy and scope
 
