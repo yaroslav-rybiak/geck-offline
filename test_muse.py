@@ -1,0 +1,75 @@
+"""Use synthetic documents and never load the user's library."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+class OfflineTest(unittest.TestCase):
+    def test_library_and_rewrite(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory) / 'Example'
+            folder.mkdir()
+            (folder/'Radio.md').write_text('Headersecret\n---\nBeacon signal.')
+            (folder/'Battery.md').write_text('Power reserve.')
+            (folder/'Drinking_water.md').write_text(
+                'English Wikipedia · Water\n---\nIn emergency situations, treatment '
+                'can involve filtration.\n\n## References\n\nBibliographysecret')
+            (folder/'Flood.md').write_text('Clean water in a city disaster scenario.')
+            (folder/'Earthquake.md').write_text('Aftershocks.')
+            (folder/'Bone_fracture.md').write_text('Fracture classification.')
+            (folder/'Power_outage.md').write_text('Electrical supply interruption.')
+            subprocess.run([sys.executable, '-B', '-c', """
+from muse_bridge import rewrite, search
+scenario = "There's been an earthquake, the power is out, my leg is broken and I'm running low on drinking water. What can I do?"
+context = search(scenario, automatic=True)
+assert len(context) <= 6100
+incident = {'messages':[{'role':'user','content':scenario}]}
+assert rewrite(incident)
+instructions = incident['messages'][0]['content']
+assert 'Do not recommend rationing drinking water' in instructions
+assert 'Call from a safe distance' in instructions
+assert 'avoid moving or raising' in instructions
+for name in ['Earthquake', 'Power_outage', 'Bone_fracture', 'Drinking_water']:
+    assert f'[{name}.md]' in context, context
+assert not search('Headersecret')
+assert not search('Bibliographysecret')
+for question in ['how do I get clean water in city disaster scenario',
+                 'How can I make water safe to drink in a crisis?']:
+    request = {'messages':[{'role':'user','content':'wiki: ' + question}]}
+    assert search(question).startswith('[Drinking_water.md]')
+    assert rewrite(request)
+    assert '[Drinking_water.md]' in request['messages'][0]['content']
+    assert 'filtration' in request['messages'][0]['content']
+assert '[Power_outage.md]' in search('We lost power')
+assert not search('zzyyxx')
+data = {'messages': [
+    {'role':'system', 'content':'Keep me\\nContext: [CONTEXT 1]: stale'},
+    {'role':'user', 'content':'wiki: Beacon?\\nPower?'}]}
+assert rewrite(data)
+system, user = data['messages']
+assert user['content'] == 'Beacon?\\nPower?'
+assert all(s in system['content'] for s in ['Keep me', 'Radio.md', 'Battery.md'])
+assert 'stale' not in system['content']
+for question, source in [('I think I broke my arm', 'Bone_fracture.md'),
+                         ('How do I get clean water in a city disaster?', 'Drinking_water.md'),
+                         ('We lost power', 'Power_outage.md')]:
+    previous = 'Remember my supplies.\\nContext: [CONTEXT 1]: I have a radio.'
+    history = [{'role':'user','content':'I am at home.'},
+               {'role':'assistant','content':'Understood.'},
+               {'role':'user','content':question}]
+    request = {'messages':[{'role':'system','content':previous}] + history}
+    assert rewrite(request)
+    content = request['messages'][0]['content']
+    assert content.startswith(previous) and source in content
+    assert 'training and reasoning' in content and 'Use only' not in content
+    assert request['messages'][1:] == history
+    assert request['messages'][-1]['content'] == question
+for prompt in ['Hello, how are you?', 'Beacon?', 'wiki: zzyyxx']:
+    request = {'messages':[{'role':'user','content':prompt}]}
+    assert not rewrite(request)
+    assert request['messages'][0]['content'] == prompt
+"""], cwd=Path(__file__).resolve().parent,
+                env=dict(os.environ, MUSE_LIBRARY=directory, PYTHONOPTIMIZE='0'), check=True)
