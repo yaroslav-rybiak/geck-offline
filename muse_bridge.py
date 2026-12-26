@@ -17,7 +17,7 @@ def source_footer(names):
         target = path
         page = ''
         match = re.fullmatch(r'(.+)_p(\d+)\.md', name)
-        if match and path.parent.parent == project/'Extracted/Manuals':
+        if match and path.parent.parent in (project/'Extracted/Manuals', project/'Extracted/Humanitarian'):
             pdf = path.parent.with_suffix('.pdf')
             if pdf.is_file():
                 target = pdf
@@ -95,7 +95,7 @@ def rewrite(data, sources=None):
     instructions = (
         'Answer directly and give practical advice when appropriate. Combine your '
         'training and reasoning with relevant conversation history, supplied memory '
-        'and useful local excerpts. Prefer applicable emergency manuals over Wikipedia for first aid and disaster response. Ignore irrelevant excerpts. You can '
+        'and useful local excerpts. Prefer applicable emergency manuals over Wikipedia for first aid and disaster response. Use regional guidance where applicable. Sphere standards are for humanitarian operations. Keep household advice distinct. Ignore irrelevant excerpts. You can '
         'answer beyond the excerpts. Explain important uncertainties and assumptions, '
         'especially for safety-critical decisions. After each claim supported by a local excerpt, include its exact [filename.md] inline. Never invent citations. Do not add a bibliography. Cite only '
         'claims the excerpts support. Distinguish your own inferences from sourced '
@@ -105,6 +105,14 @@ def rewrite(data, sources=None):
         'action they change. Omit optional tips if their safety warnings cannot fit. Direct the caller to share their location with responders only, never with the chat. Tell responders about injuries '
         'and mobility limits. Account for those limits throughout. Avoid speculative '
         'interventions. ')
+    if 'Canada_Food_Safety.md' in context:
+        instructions += (
+            'Distinguish unopened fridge cooling time from room-temperature discard rules. '
+            'Keep each restriction intact, including the ban on storing frozen food outdoors. ')
+    if 'Alberta_Outages.md' in context:
+        instructions += (
+            'Address loss of safe shelter early. Do not assume people can stay for days '
+            'without heat or that unverified water sources are safe. ')
     # PHMSA gas leak guidance, Red Cross Food and Water in an Emergency,
     # CDC emergency water guidance and NHS broken leg first aid.
     if re.search(r'earthquake|aftershock', question, re.I):

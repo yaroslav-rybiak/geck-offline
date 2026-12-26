@@ -4,6 +4,8 @@ root=Path(__file__).resolve().parent
 db=sqlite3.connect(':memory:')
 db.execute("create virtual table passages using fts5(file,body,tokenize='porter unicode61')")
 library = Path(os.environ.get('MUSE_LIBRARY', root/'Extracted/Wikipedia')).expanduser()
+if library.resolve() == (root/'Extracted').resolve():
+    library = root/'Extracted/Wikipedia'
 files = sorted(library.glob('*/*.md'))
 manuals = []
 if library.resolve() == (root/'Extracted/Wikipedia').resolve():
@@ -38,6 +40,90 @@ for file in files:
         if para:
             chunk+=para+'\n\n'
     if chunk.strip(): db.execute('insert into passages values (?,?)',(file.name,chunk.strip()))
+
+collections = ('Practical', 'Regional', 'Medical', 'Reference', 'Humanitarian')
+guides = []
+if library.resolve() == (root/'Extracted/Wikipedia').resolve():
+    for category in collections:
+        guides.extend(sorted((root/'Extracted'/category).glob('*/*.md')))
+files.extend(guides)
+if len({p.name for p in files}) != len(files):
+    raise ValueError('Duplicate citation filenames in library')
+db.execute("create virtual table guides using fts5(file,body,tokenize='porter unicode61')")
+for path in guides:
+    raw = path.read_text()
+    body = raw.partition('\n---\n')[2] or raw
+    chunk = ''
+    for paragraph in body.split('\n\n') + ['']:
+        if chunk and (not paragraph or len(chunk)+len(paragraph)>900 or paragraph.startswith('## ')):
+            db.execute('insert into guides values (?,?)', (path.name,chunk.strip()))
+            chunk=''
+        if paragraph:
+            chunk+=paragraph+'\n'
+
+# Topic cues select relevant publications. Rank passages within each publication
+# separately so a long handbook cannot crowd out a short household checklist.
+guide_topics = [
+    (r'camp(?:ing)? stove|indoor heating|carbon monoxide|warm.*car', 'Canada_Power_Outages', 'camping stoves|garage|indoors'),
+    (r'ice storm|winter blackout|no heat|lost heat|freezing.*outage|stay warm|power outage.*cold', 'Alberta_Outages', 'extreme cold|blankets|camp stoves'),
+    (r'hypothermia|frostbite|extreme cold|below zero|[−-]\d+\s*°?c\b', 'Canada_Extreme_Cold', 'hypothermia|shivering|immediate medical|## hypothermia'),
+    (r'fridge|refrigerator|freezer|food safety|food.*(?:outage|electricity|power)|(?:outage|power|electricity).*food', 'Canada_Food_Safety', 'unopened refrigerator|freezer|hours'),
+    (r'water.{0,24}(?:per person|litres|days)|how much water|limited bottled water|emergency kit|72.hour', 'Canada_Emergency_Kit', 'litres|water and food'),
+    (r'no running water|without running water|knocked out.{0,60}running water|toilets?|sewage|sewer|sanitation', 'OSU_Sanitation', 'toilet system|twin-bucket|how to set up'),
+    (r'hand.?wash|hygiene|wash (?:my |our )?hands', 'CDC_Hygiene', 'hands|soap'),
+    (r'cellular|telecommunications|communications? plan|radio.*outage|networks? (?:down|offline)', 'Canada_Communications', 'radio|batteries'),
+    (r'wildfire smoke|smoky air', 'Canada_Wildfire_Smoke', 'smoke|indoor'),
+    (r'wildfires?|forest fires?', 'Alberta_Wildfire', 'evacuation|wildfire'),
+    (r'evacuation (?:order|alert|plan)|evacuat.*alberta', 'Alberta_Evacuation','evacuation order|evacuation alert'),
+    (r'blizzard|ice storm|winter storm|freezing rain', 'Alberta_Winter', 'ice storms|freezing rain'),
+    (r'stranded|(?:stuck|trapped) in.*(?:car|vehicle)', 'Canada_Winter_Storms', 'if trapped|tail pipe'),
+    (r'winter driving|driv.*snow|icy roads', 'Canada_Winter_Driving','winter driving|traction'),
+    (r'(?:vehicle|car|winter).{0,15}kit', 'Canada_Car_Kit', 'car kit'),
+    (r'canning|can(?:ned)? (?:vegetables|fruit|meat)|preserving food', 'Canada_Home_Canning','low-acid foods|pressure canner|vegetables'),
+    (r'water shortage|water restriction', 'Alberta_Water_Shortage','water shortage'),
+    (r'(?:refrigerat|power|outage).*(?:medicine|medication|drugs)|(?:medicine|medication|drugs).*(?:refrigerat|power|outage)', 'CDC_Refrigerated_Medicine','drugs'),
+    (r'disabilit|assistive devices|accessibility', 'Canada_Accessibility','disabilities'),
+]
+
+def guide_matches(prompt, fallback=True):
+    if not guides:
+        return
+    words = list(dict.fromkeys(w for w in re.findall('[a-z]+',prompt.lower()) if len(w)>3 and w not in stop))[:40]
+    if re.search(r'\bsphere (?:handbook|standards?|water|shelter)\b|humanitarian|refugee|displaced|settlement|community shelter|emergency camp',prompt,re.I):
+        terms = [w for w in words if w not in ('sphere','handbook','humanitarian','standards')]
+        query = ' OR '.join(f'"{w}"' for w in (terms or ['humanitarian']))
+        yield from db.execute("select file,body from guides where guides match ? and file glob 'Sphere_*' order by bm25(guides,0,1) limit 3",(query,))
+        return
+    selected = set()
+    for pattern,stem,focus in guide_topics:
+        if re.search(pattern,prompt,re.I):
+            rows = db.execute('select file,body from guides where file=?',(stem+'.md',)).fetchall()
+            def relevance(row):
+                body=row[1].lower()
+                return sum(w in body for w in words)+6*sum(term in body for term in focus.split('|'))
+            if rows:
+                selected.add(stem+'.md')
+                file, excerpt = max(rows,key=relevance)
+                # Keep separated safety conditions together even across section breaks.
+                reminders = {
+                    'Canada_Food_Safety': ('room temperature for', 'do not place frozen food outside'),
+                    'Canada_Power_Outages': ('prepare to evacuate if your home becomes unsafe',),
+                }
+                for phrase in reminders.get(stem, ()):
+                    for _, passage in rows:
+                        for line in passage.splitlines():
+                            if phrase in line.lower() and line not in excerpt:
+                                excerpt += '\n' + line
+                yield file, excerpt
+    # Also find questions beyond the topic list. Require several matching
+    # terms in a single excerpt for automatic inclusion.
+    if fallback and not selected and len(words)>=2:
+        query = ' OR '.join(f'"{w}"' for w in words)
+        for file,body in db.execute("select file,body from guides where guides match ? and file not glob 'Sphere_*' order by bm25(guides,0,1) limit 20",(query,)):
+            matches = set(words).intersection(re.findall('[a-z]+',body.lower()))
+            if file not in selected and len(matches)>=min(4,len(words)):
+                yield file,body
+                break
 
 stop=set('get me my we you scenario the a an in at of from on or and to was were are about what does how why is can for by which when that this it its our do have has with only using documents workspace supplied information each answer please provide give source cite'.split())
 # Each rule adds one search concept, regardless of how many synonyms it has.
@@ -171,6 +257,15 @@ def search(prompt, automatic=False, sources=None):
             found[page,section] = f'[{page}]\nEarthquake\n{section}'
             if sources is not None:
                 sources.append(page)
+    guide_rows = list(guide_matches(prompt, fallback=not reserved))
+    for file, body in guide_rows:
+        excerpt = f'[{file}]\n{body}'
+        if sum(len(v)+2 for v in found.values())+len(excerpt)<=6100:
+            found[file,body]=excerpt
+            if sources is not None and file not in sources:
+                sources.append(file)
+    if guide_rows and guide_rows[0][0].startswith('Sphere_'):
+        return '\n\n'.join(found.values())
     for i in range(max(map(len, lists), default=0)):
         for rows in lists:
             if len(rows)<=i: continue
@@ -179,7 +274,7 @@ def search(prompt, automatic=False, sources=None):
             # answer with articles matching only incidental words in the body.
             if automatic and file.startswith('Flood_') and file in manual_names and not flooding:
                 continue
-            if automatic and reserved and file not in manual_names:
+            if automatic and (reserved or guide_rows) and file not in manual_names:
                 title = Path(file).stem.lower().replace('_', ' ')
                 if not re.search(r'\b' + re.escape(title) + r'\b', prompt, re.I) and not any(
                         re.search(pattern, prompt, re.I) and title in terms.split('|')

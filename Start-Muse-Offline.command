@@ -2,14 +2,14 @@
 set -eu
 cd "${0:A:h}"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-export MUSE_LIBRARY="$PWD/Extracted/Wikipedia"
+export MUSE_LIBRARY="$PWD/Extracted"
 export OLLAMA_HOST=127.0.0.1:11434
 export NO_PROXY=localhost,127.0.0.1
 server=/Applications/Ollama.app/Contents/Resources/llama-server
 model="$PWD/Muse-Glimmer-1.5-30B-abliterated-Mix-12G.gguf"
 [[ -x $server && -r $model && -f muse_bridge.py && -d /Applications/AnythingLLM.app ]] || { echo 'Check Ollama, AnythingLLM and the Muse model in the project folder.'; exit 1; }
 command -v ollama >/dev/null
-python3 -B -c 'import muse_search as m; print(len(m.files), "documents including", len(m.manuals), "manual pages and guidance notes"); assert m.files'
+python3 -B -c 'import muse_search as m; print(len(m.files), "documents including", len(m.manuals), "manual pages and guidance notes plus", len(m.guides), "additional guide files"); assert m.files'
 if [[ ${1:-} == --check ]]; then exit 0; fi
 for port in 8001 8002; do
   if nc -z 127.0.0.1 "$port"; then echo "Port $port is in use. Stop the previous launcher first."; exit 1; fi

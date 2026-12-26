@@ -1,29 +1,69 @@
 # Muse Wiki
 
-Search a local collection of English Wikipedia articles from the terminal or an AnythingLLM chat. Ask naturally in chat. The offline bridge automatically adds relevant local passages and invites Muse to combine them with its training, reasoning and conversation history.
+Muse Wiki is an offline reference assistant for emergencies and prolonged outages. Search from the terminal or ask a local language model in AnythingLLM. The bridge finds relevant passages across the library and shows the local files you can open to check the answer.
 
-The project grew out of an offline emergency reference library for earthquakes and prolonged outages. The [bundled library](Extracted/Wikipedia) includes 81 articles across seven categories (about 6 MB). Browse the [topic list](topics.txt) or search immediately after cloning. Wikipedia and model answers can be incomplete or wrong. Keep independently verified guidance available.
+> An ice storm has knocked out heat, power and cell service in Alberta. Four of us are home, including a child and an older adult. How do we stay warm, manage drinking water and keep food safe?
 
-The repository also includes seven emergency guidance summaries. Follow the [offline manual setup](Extracted/Manuals/README.md) to add the Canadian Red Cross and FEMA manuals locally.
+For a question like this, Muse can bring together Alberta outage guidance, Health Canada food safety advice and a household supply checklist. Download the optional guides before going offline.
+
+**Check critical advice against the original sources.** The model can make mistakes, misapply a citation or take minutes to respond. In immediate danger, seek emergency help without waiting for a generated answer.
+
+## What's in the library
+
+A fresh clone includes **81 Wikipedia articles and seven emergency summaries**. The optional downloads add full manuals and practical guides. The tested installation indexed **807 Markdown files** across seven collections. That count includes individual PDF pages and can change as publishers update their material.
+
+| Collection | Coverage | Installation |
+|---|---|---|
+| [Wikipedia](Extracted/Wikipedia) | Background on disasters, water, energy, health and other [topics](topics.txt) | Included |
+| [Manuals](Extracted/Manuals/README.md) | First aid, CPR, disaster preparedness and immediate hazards | Seven summaries included. Canadian Red Cross and FEMA PDFs optional |
+| Practical | Food safety, home canning, sanitation, hygiene, communications and outages | Guide download |
+| Regional | Alberta evacuation, wildfire and power outage guidance, Canadian winter storms | Guide download |
+| Medical | Extreme cold, wildfire smoke, refrigerated medicines and accessibility | Guide download |
+| Reference | Canadian household and vehicle emergency checklists | Guide download |
+| Humanitarian | Sphere Handbook (2018) on community water, sanitation, shelter, nutrition and health | Guide download |
 
 ## Try it without a model
 
-Use Python 3.9+ with SQLite FTS5. Search and chat use only the standard library. Run these commands from the repository root in a POSIX shell.
+Use Python 3.9+ with SQLite FTS5. Run the commands from the repository root in a POSIX shell. Terminal search and the chat bridge use the Python standard library.
 
 ```sh
 python3 -m unittest
 python3 muse_search.py 'What is an aftershock?'
 ```
 
-Look for `[Aftershock.md]` in the results. This search uses the bundled files and requires no model or ZIM archive.
+The results show filenames and excerpts. No model, embeddings or ZIM archive are required for terminal search.
 
-## Article credits and license
+## Expand the library before going offline
 
-The Markdown articles are adapted from English Wikipedia by Wikipedia contributors and distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) unless otherwise noted. Each file identifies the original article, revision, license and conversion changes. Images and navigation were omitted. Some captions refer to missing diagrams. The [manifest](Extracted/Wikipedia/manifest.json) records source revisions, file sizes and SHA-256 hashes.
+### Practical guides and the Sphere Handbook
 
-## Bring your own articles
+With internet access and `curl` installed, run these commands to download the [20 listed sources](Extracted/sources.json) and extract searchable text.
 
-The bundled Wikipedia directory also loads local Markdown under `Extracted/Manuals/*/`, including when the launcher sets `MUSE_LIBRARY` explicitly. Other library paths stay isolated.
+```sh
+python3 -m venv .manual-env
+.manual-env/bin/python -m pip install PyMuPDF==1.26.5 beautifulsoup4
+python3 Extracted/download.py
+.manual-env/bin/python Extracted/extract_guides.py
+```
+
+The downloader skips existing files. The extractor reads the saved originals and regenerates local Markdown. It skips Sphere front matter, very short pages, contents pages and the back index. Keep the originals for diagrams, tables and warnings that may be lost during extraction.
+
+Try a household question and a community planning question. The search treats Sphere standards separately from household guidance.
+
+```sh
+python3 muse_search.py 'How do we stay warm during an Alberta ice storm with no heat and a camping stove?'
+python3 muse_search.py 'What does the Sphere Handbook say about water supply in a settlement?'
+```
+
+### Canadian Red Cross and FEMA manuals
+
+Follow the [manual download and extraction instructions](Extracted/Manuals/README.md). These two PDFs are separate from the guide download. If you already created the environment above, reuse it for the manual extractor.
+
+Restart the bridge after adding or changing files. The index is rebuilt locally in memory at startup. No workspace uploads are needed.
+
+## Use a separate library
+
+The macOS launcher sets `MUSE_LIBRARY` to the project's `Extracted` directory. That directory and its Wikipedia folder both select all seven collections. To isolate a different library, set the variable in the terminal used to start the bridge manually.
 
 ```sh
 export MUSE_LIBRARY="/path/to/Extracted/Wikipedia"
@@ -36,6 +76,19 @@ python3 muse_search.py 'What is an aftershock?'
 - Restart the bridge after changing files. The index is rebuilt in memory at startup.
 
 ## Connect local chat
+
+### macOS launcher for the tested setup
+
+[Start-Muse-Offline.command](Start-Muse-Offline.command) expects Ollama with its bundled `llama-server`, the `ollama` CLI and AnythingLLM in the standard macOS installation locations. Place `Muse-Glimmer-1.5-30B-abliterated-Mix-12G.gguf` in the project root. The launcher also needs `nomic-embed-text-v1.5.Q4_K_M.gguf` there unless Ollama already has `nomic-embed-local`.
+
+```sh
+./Start-Muse-Offline.command --check
+./Start-Muse-Offline.command
+```
+
+The first command checks the main prerequisites and prints library counts. The second starts the model and bridge and opens AnythingLLM. It stops a running Ollama model named `muse-12g` to free memory. Keep the terminal open and continue with step 3 below. Press Ctrl-C to stop the bridge and model.
+
+### Manual setup and AnythingLLM settings
 
 You need a compatible GGUF chat model, a local llama-server executable and a chat client such as AnythingLLM. Obtain the software and model separately under their respective licenses.
 
@@ -81,3 +134,9 @@ The optional `wiki:` prefix relaxes the match filter and replaces recognized Any
 Both listeners use loopback and have no authentication. Keep them private. Every client using the bridge can query the same library across workspaces. Only include files you intend to share with those clients. The bridge logs matching filenames. Review the chat client's own storage, network and embedding settings before relying on offline operation.
 
 No model weights, ZIM archives, chat databases or personal settings are distributed here. The Git ignore rules allow only the reviewed project files. Update the allowlist deliberately when adding source files.
+
+## Sources and licensing
+
+The Markdown articles are adapted from English Wikipedia by Wikipedia contributors and distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) unless otherwise noted. Each file identifies the original article, revision, license and conversion changes. Images and navigation were omitted. Some captions refer to missing diagrams. The [manifest](Extracted/Wikipedia/manifest.json) records source revisions, file sizes and SHA-256 hashes.
+
+The [guide manifest](Extracted/sources.json) and [manual instructions](Extracted/Manuals/README.md) link to publisher copies. Downloaded publications and their extracted text remain local and subject to their original terms. The Sphere Handbook, fourth edition, is © Sphere Association, 2018. Check the copyright page before sharing copies.

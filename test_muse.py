@@ -123,3 +123,33 @@ assert 'Flood_Drinking_Water.md' not in search('We need drinking water after an 
 assert 'Flood_Electrical.md' in search('The basement is flooded. Can I touch the breaker?', True)
 """], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=str(wiki.parent),
                                PYTHONOPTIMIZE='0'), check=True)
+
+    def test_expanded_library(self):
+        import shutil
+        root = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            for module in ('muse_bridge.py', 'muse_search.py'):
+                shutil.copy(root/module, directory)
+            base = Path(directory)/'Extracted'
+            for folder, name, body in [
+                ('Regional', 'Alberta_Outages', 'Extreme cold and camp stoves'),
+                ('Practical', 'Canada_Power_Outages', 'Camping stoves indoors present dangers'),
+                ('Reference', 'Canada_Emergency_Kit', 'Water and food supplies in litres'),
+                ('Medical', 'Canada_Extreme_Cold', 'Hypothermia requires immediate medical help'),
+                ('Practical', 'Canada_Food_Safety', 'Unopened refrigerator and freezer hours.\n\n## After\n\nRoom temperature for two hours.'),
+                ('Humanitarian', 'Sphere_2018_p131', 'Water supply at a humanitarian settlement')]:
+                path = base/folder/name.split('_p131')[0]/(name+'.md')
+                path.parent.mkdir(parents=True)
+                path.write_text('Headersecret\n---\n'+body)
+            (base/'Humanitarian/Sphere_2018.pdf').touch()
+            subprocess.run([sys.executable, '-B', '-c', """
+from muse_bridge import search, source_footer
+sources = []
+context = search('Ice storm in extreme cold. Camping stove and limited bottled water.', True, sources)
+assert len(sources) == 4 and 'Headersecret' not in context and 'Sphere' not in context
+sources = []
+assert 'Sphere_2018_p131.md' in search('Sphere water supply in a settlement', True, sources)
+assert 'PDF page 131' in source_footer(sources)
+food = search('How long is food safe in a refrigerator during a power outage?', True)
+assert 'Unopened refrigerator' in food and 'Room temperature for two hours' in food
+"""], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=str(base), PYTHONOPTIMIZE='0'), check=True)
