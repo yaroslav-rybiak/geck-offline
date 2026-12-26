@@ -134,13 +134,23 @@ def search(prompt, automatic=False, sources=None):
     found={}
     # Reserve brief safety exceptions before longer general passages.
     notes = []
+    flooding = re.search(r'\b(?:flood\w*|rising water|water is rising|water in (?:the |my )?basement)\b', prompt, re.I)
+    if re.search(r'\b(?:generators?|carbon monoxide|co alarm|co detector)\b', prompt, re.I):
+        notes.append('Generator_CO.md')
+    if flooding:
+        notes.append('Flood_Evacuation.md')
+        if re.search(r'breaker|electric|basement|outlet|wiring|power', prompt, re.I):
+            notes.append('Flood_Electrical.md')
+        if re.search(r'drink|tap water|well water|water safe|water supply', prompt, re.I):
+            notes.append('Flood_Drinking_Water.md')
     if re.search(r'earthquake|aftershock', prompt, re.I) and re.search(
             r'broken|fractur|injur|cannot move|can.t move|wheelchair|mobility', prompt, re.I):
         notes.append('CDC_Earthquake_Mobility.md')
-    if re.search(r'drinking water|safe water|water (?:safe|shortage|supply)', prompt, re.I):
+    if 'Flood_Drinking_Water.md' not in notes and re.search(r'drinking water|safe water|water (?:safe|shortage|supply)', prompt, re.I):
         notes.append('CDC_Emergency_Water.md')
         if re.search(r'low|shortage|running out|ration|limited|scarce', prompt, re.I):
             notes.append('Red_Cross_Water_Supplies.md')
+    reserved = manual_names.intersection(notes)
     for name in notes:
         if name in manual_names:
             row = db.execute('select body from passages where file=? limit 1', (name,)).fetchone()
@@ -165,6 +175,16 @@ def search(prompt, automatic=False, sources=None):
         for rows in lists:
             if len(rows)<=i: continue
             file,body=rows[i]
+            # When targeted safety notes are available, avoid padding the
+            # answer with articles matching only incidental words in the body.
+            if automatic and file.startswith('Flood_') and file in manual_names and not flooding:
+                continue
+            if automatic and reserved and file not in manual_names:
+                title = Path(file).stem.lower().replace('_', ' ')
+                if not re.search(r'\b' + re.escape(title) + r'\b', prompt, re.I) and not any(
+                        re.search(pattern, prompt, re.I) and title in terms.split('|')
+                        for pattern, terms in concepts):
+                    continue
             excerpt = f'[{file}]\n{body}'
             if sum(len(value)+2 for value in found.values())+len(excerpt)<=6100:
                 found[file,body]=excerpt

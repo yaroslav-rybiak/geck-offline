@@ -4,7 +4,7 @@ Search a local collection of English Wikipedia articles from the terminal or an 
 
 The project grew out of an offline emergency reference library for earthquakes and prolonged outages. The [bundled library](Extracted/Wikipedia) includes 81 articles across seven categories (about 6 MB). Browse the [topic list](topics.txt) or search immediately after cloning. Wikipedia and model answers can be incomplete or wrong. Keep independently verified guidance available.
 
-The repository also includes three emergency guidance summaries. Follow the [offline manual setup](Extracted/Manuals/README.md) to add the Canadian Red Cross and FEMA manuals locally.
+The repository also includes seven emergency guidance summaries. Follow the [offline manual setup](Extracted/Manuals/README.md) to add the Canadian Red Cross and FEMA manuals locally.
 
 ## Try it without a model
 

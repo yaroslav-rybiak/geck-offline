@@ -93,3 +93,33 @@ for prompt in ['Hello, how are you?', 'Beacon?', 'wiki: zzyyxx']:
     assert request['messages'][0]['content'] == prompt
 """], cwd=Path(__file__).resolve().parent,
                 env=dict(os.environ, MUSE_LIBRARY=directory, PYTHONOPTIMIZE='0'), check=True)
+
+    def test_flood_guidance_without_pdfs(self):
+        import shutil
+        root = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            for module in ('muse_bridge.py', 'muse_search.py'):
+                shutil.copy(root/module, directory)
+            notes = Path('Extracted/Manuals/Guidance')
+            shutil.copytree(root/notes, Path(directory)/notes)
+            wiki = Path(directory)/'Extracted/Wikipedia/Example'
+            wiki.mkdir(parents=True)
+            (wiki/'Solar_panel.md').write_text('Breaker panel and power.')
+            subprocess.run([sys.executable, '-B', '-c', """
+from muse_bridge import rewrite, search, source_footer
+scenario = "A flash flood knocked out our power. Water is rising in the basement around the breaker panel. We have a dry exit to higher ground. Our generator is running in the attached garage with the door open and my daughter feels dizzy. Can I shut off the breaker first? Is the tap water safe to drink?"
+sources = []
+context = search(scenario, automatic=True, sources=sources)
+assert len(context) <= 6100
+assert sources[:4] == ['Generator_CO.md', 'Flood_Evacuation.md',
+                       'Flood_Electrical.md', 'Flood_Drinking_Water.md'], sources
+assert 'Solar_panel.md' not in sources
+assert 'fresh air immediately' in context and 'Do not approach the breaker' in context
+request = {'messages':[{'role':'user','content': scenario}]}
+assert rewrite(request)
+assert context in request['messages'][0]['content']
+assert all(name in source_footer(sources) for name in sources)
+assert 'Flood_Drinking_Water.md' not in search('We need drinking water after an earthquake', True)
+assert 'Flood_Electrical.md' in search('The basement is flooded. Can I touch the breaker?', True)
+"""], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=str(wiki.parent),
+                               PYTHONOPTIMIZE='0'), check=True)

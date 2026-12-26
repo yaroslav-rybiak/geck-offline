@@ -121,7 +121,7 @@ def rewrite(data, sources=None):
         instructions += (
             'If a gas leak is suspected, avoid phones and switches near the leak. '
             'Call from a safe distance. ')
-    if re.search(r'\b(?:water|thirsty|dehydration)\b', question, re.I):
+    if re.search(r'\b(?:drink\w*|tap water|safe water|water supply|thirsty|dehydration)\b', question, re.I):
         instructions += (
             'Use safe water for drinking and brushing teeth. Do not recommend '
             'rationing drinking water because supplies are low. Reduce nonessential '
