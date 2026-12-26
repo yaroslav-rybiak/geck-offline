@@ -4,9 +4,11 @@ Search a local collection of English Wikipedia articles from the terminal or an 
 
 The project grew out of an offline emergency reference library for earthquakes and prolonged outages. The [bundled library](Extracted/Wikipedia) includes 81 articles across seven categories (about 6 MB). Browse the [topic list](topics.txt) or search immediately after cloning. Wikipedia and model answers can be incomplete or wrong. Keep independently verified guidance available.
 
+The repository also includes three emergency guidance summaries. Follow the [offline manual setup](Extracted/Manuals/README.md) to add the Canadian Red Cross and FEMA manuals locally.
+
 ## Try it without a model
 
-Use Python 3.9+ with SQLite FTS5. The Python code uses only the standard library. Run these commands from the repository root in a POSIX shell.
+Use Python 3.9+ with SQLite FTS5. Search and chat use only the standard library. Run these commands from the repository root in a POSIX shell.
 
 ```sh
 python3 -m unittest
@@ -21,7 +23,7 @@ The Markdown articles are adapted from English Wikipedia by Wikipedia contributo
 
 ## Bring your own articles
 
-Point the search tool at an existing library, or use the default directory shown above.
+The bundled Wikipedia directory also loads local Markdown under `Extracted/Manuals/*/`, including when the launcher sets `MUSE_LIBRARY` explicitly. Other library paths stay isolated.
 
 ```sh
 export MUSE_LIBRARY="/path/to/Extracted/Wikipedia"
@@ -60,7 +62,9 @@ You need a compatible GGUF chat model, a local llama-server executable and a cha
    What is an uninterruptible power supply?
    ```
 
-5. Look for `Wiki search` in the bridge terminal. Check citations against the files. Client source cards may still show the client's original retrieval results.
+5. Look for `Library search` in the bridge terminal. Check citations against the files. The bridge asks Muse to cite supported claims inline with `[filename.md]`. It appends **Local sources retrieved** to ordinary text answers when it supplied excerpts. This lists all files sent to the model, including ones it may have ignored. AnythingLLM source cards reflect its own retrieval.
+
+   Copy a source path into Finder with Shift+Command+G. Manuals use PDF viewer page numbers. Citations contain absolute filesystem paths, so review them before sharing transcripts.
 
 Press Ctrl-C in each terminal to stop. Restore the client's previous provider settings to use it independently of the bridge.
 

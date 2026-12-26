@@ -22,7 +22,25 @@ class OfflineTest(unittest.TestCase):
             (folder/'Bone_fracture.md').write_text('Fracture classification.')
             (folder/'Power_outage.md').write_text('Electrical supply interruption.')
             subprocess.run([sys.executable, '-B', '-c', """
-from muse_bridge import rewrite, search
+from muse_bridge import rewrite, search, cited_json, cited_stream, source_footer
+import json
+sources = []
+assert rewrite({'messages':[{'role':'user','content':'wiki: Beacon?'}]}, sources)
+assert sources == ['Radio.md']
+footer = source_footer(sources)
+assert 'Radio.md' in footer and '/Example/Radio.md' in footer and 'file://' not in footer
+reply = json.dumps({'choices':[{'message':{'content':'Answer'}}]}).encode()
+assert json.loads(cited_json(reply, footer))['choices'][0]['message']['content'] == 'Answer' + footer
+def event(delta, reason=None):
+    return b'data: ' + json.dumps({'choices':[{'delta':delta,'finish_reason':reason}]}).encode()
+start = event({'content':'Answer'})
+stop_event = event({}, 'stop')
+done = b'data: [DONE]'
+for ending in [[stop_event, done], [done]]:
+    output = list(cited_stream([start] + ending, footer))
+    assert output[0] == start and output[2:] == ending
+    assert json.loads(output[1][5:])['choices'][0]['delta']['content'] == footer
+assert list(cited_stream([stop_event, done], footer)) == [stop_event, done]
 scenario = "There's been an earthquake, the power is out, my leg is broken and I'm running low on drinking water. What can I do?"
 context = search(scenario, automatic=True)
 assert len(context) <= 6100
@@ -31,6 +49,8 @@ assert rewrite(incident)
 instructions = incident['messages'][0]['content']
 assert 'Do not recommend rationing drinking water' in instructions
 assert 'Call from a safe distance' in instructions
+assert 'omit generic instructions to drop' in instructions
+assert 'never with the chat' in instructions
 assert 'avoid moving or raising' in instructions
 for name in ['Earthquake', 'Power_outage', 'Bone_fracture', 'Drinking_water']:
     assert f'[{name}.md]' in context, context
