@@ -10,3 +10,10 @@
 *.[zZ][iI][mM]*
 *.[gG][gG][uU][fF]*
 # Bundled articles are tracked individually. New private documents stay ignored.
+!/Extracted/
+/Extracted/*
+!/Extracted/civilization.json
+!/Extracted/civilization.py
+!/Extracted/openstax_candidates.json
+!/resources.py
+!/test_planning.py

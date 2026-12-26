@@ -41,6 +41,11 @@ for ending in [[stop_event, done], [done]]:
     assert output[0] == start and output[2:] == ending
     assert json.loads(output[1][5:])['choices'][0]['delta']['content'] == footer
 assert list(cited_stream([stop_event, done], footer)) == [stop_event, done]
+split = [event({'content':'[Radio.md] [Miss'}),event({'content':'ing.md] [Another_Note]'})]
+warning = list(cited_stream(split + [stop_event,done],footer))[2]
+assert b'Unverified citations' in warning and b'Missing.md' in warning and b'Another_Note' in warning
+assert b'Unverified citations' in cited_json(reply.replace(b'Answer', b'[Missing.md]'), footer)
+assert b'Unverified citations' not in cited_json(reply.replace(b'Answer', b'[Radio.md]'), footer)
 scenario = "There's been an earthquake, the power is out, my leg is broken and I'm running low on drinking water. What can I do?"
 context = search(scenario, automatic=True)
 assert len(context) <= 6100
@@ -143,9 +148,12 @@ assert 'Flood_Electrical.md' in search('The basement is flooded. Can I touch the
                 path.write_text('Headersecret\n---\n'+body)
             (base/'Humanitarian/Sphere_2018.pdf').touch()
             subprocess.run([sys.executable, '-B', '-c', """
-from muse_bridge import search, source_footer
+from muse_bridge import search, source_footer, rewrite
 sources = []
 context = search('Ice storm in extreme cold. Camping stove and limited bottled water.', True, sources)
+request = {'messages':[{'role':'user','content':'Ice storm in extreme cold. Limited bottled water.'}]}
+assert rewrite(request)
+assert 'Do not recommend rationing drinking water' in request['messages'][0]['content']
 assert len(sources) == 4 and 'Headersecret' not in context and 'Sphere' not in context
 sources = []
 assert 'Sphere_2018_p131.md' in search('Sphere water supply in a settlement', True, sources)

@@ -47,6 +47,37 @@ if library.resolve() == (root/'Extracted/Wikipedia').resolve():
     for category in collections:
         guides.extend(sorted((root/'Extracted'/category).glob('*/*.md')))
 files.extend(guides)
+civilization = []
+if library.resolve() == (root/'Extracted/Wikipedia').resolve():
+    civilization = sorted((root/'Extracted/Civilization').glob('*/*/*.md'))
+files.extend(civilization)
+db.execute("create virtual table technical using fts5(subject UNINDEXED,file UNINDEXED,body,tokenize='porter unicode61')")
+editions = {}
+for path in civilization:
+    header, _, body = path.read_text().partition('\n---\n')
+    editions[path.name] = header.split('\n')[0]
+    # Overlap at line boundaries to retain local qualifications and units.
+    lines = body.splitlines(keepends=True)
+    start = 0
+    while start < len(lines):
+        end = start + 1
+        size = len(lines[start])
+        while end < len(lines) and size + len(lines[end]) <= 1100:
+            size += len(lines[end])
+            end += 1
+        # Keep an equation with its variable definitions when the normal
+        # boundary lands on the 'where' line or inside the definitions.
+        if any(line.strip().lower() == 'where:' for line in lines[max(start,end-6):end+1]):
+            while end < len(lines) and size + len(lines[end]) <= 1600:
+                size += len(lines[end])
+                end += 1
+        excerpt = ''.join(lines[start:end]).strip()
+        if excerpt:
+            db.execute('insert into technical values (?,?,?)',
+                       (path.parent.parent.name, path.name, excerpt))
+        if end == len(lines):
+            break
+        start = max(start + 1, end - 2)
 if len({p.name for p in files}) != len(files):
     raise ValueError('Duplicate citation filenames in library')
 db.execute("create virtual table guides using fts5(file,body,tokenize='porter unicode61')")
@@ -93,7 +124,6 @@ def guide_matches(prompt, fallback=True):
         terms = [w for w in words if w not in ('sphere','handbook','humanitarian','standards')]
         query = ' OR '.join(f'"{w}"' for w in (terms or ['humanitarian']))
         yield from db.execute("select file,body from guides where guides match ? and file glob 'Sphere_*' order by bm25(guides,0,1) limit 3",(query,))
-        return
     selected = set()
     for pattern,stem,focus in guide_topics:
         if re.search(pattern,prompt,re.I):
@@ -197,7 +227,119 @@ def ranked_passages(question, automatic=False, practical=False):
     return ranked
 
 
-def search(prompt, automatic=False, sources=None):
+# Each entry describes a subject, vocabulary and related search terms.
+# Several subjects can share a collection or use different parts of one book.
+subjects = [
+    ('Water_Engineering', 'groundwater|aquifer|water supply|hydrogeology|recharge|well water', 'pumping|recharge|water budget|ground water'),
+    ('Public_Health', 'water well|well water|wellhead|septic|groundwater well|private well|wells', 'septic|contaminants|wells'),
+    ('Agriculture', 'irrigation|irrigated|rainfall|evapotranspiration|crop water|agricultural land', 'net irrigation|application efficiency|crop evapotranspiration'),
+    ('Agriculture', 'seed|seeds|germination|pollination', 'seed storage|storing seeds|germination'),
+    ('Agriculture', 'soil|agriculture|farming|crops|crop|farmland|compost|tillage|food security', 'crop rotation|soil health|yield'),
+    ('Energy', 'energy|electricity|power source|power generation|microgrid|solar|batteries|electrical grid', 'critical loads|load profile|energy storage|load profiles'),
+    ('Environmental_Recovery', 'radiation|radioactive|radiological|fallout|remediation|decontamination', 'cleanup|contamination|monitoring|late phase'),
+    ('Construction', 'housing|construction|buildings|framing|lumber|fasteners|building codes', 'wood frame|construction|buildings'),
+    ('Materials_Science', 'wood|timber|materials science|moisture|drying|decay|mechanical properties', 'wood|strength|moisture content'),
+    ('Demographics', 'population|demography|demographic|migration|fertility|mortality|urbanization', 'fertility|migration|mortality'),
+    ('Manufacturing', 'manufacturing|fabrication|machining|tooling|3d printing|repair|additive', 'requirements|processes|equipment'),
+    ('Economics', 'trade|labour|labor|markets|economic|economics|specialization|scarcity', 'comparative advantage|division of labor|opportunity cost'),
+    ('Demographics', 'governance|government|education|schooling|schools|public health|healthcare|disease prevention', 'education|governance|authority'),
+    ('Education', 'statistics|sampling|probability|variance|regression|confidence interval|standard deviation', 'sample|data'),
+    ('Public_Health', 'immunity|immune|nutrition|metabolism|electrolytes|lymphatic', 'immune system|nutrition|fluid balance'),
+]
+
+
+def technical_matches(prompt):
+    tokens = re.findall('[a-z0-9]+', prompt.lower())
+    normalized = ' ' + ' '.join(tokens) + ' '
+    specific = [w for w in dict.fromkeys(tokens) if len(w)>3 and w not in stop]
+    for subject, cues, expansion in subjects:
+        matched = [term for term in cues.split('|') if ' '+term+' ' in normalized]
+        if not matched:
+            continue
+        related = expansion.split('|')
+        terms = matched + related
+        if len(specific) <= 15:
+            terms += specific
+        query = ' OR '.join(f'"{w}"' for w in dict.fromkeys(terms))
+        rows = db.execute('select file, body from technical where technical match ? '
+                          'and subject=? order by bm25(technical) limit 20', (query, subject))
+        # Prefer passages containing the actual request over expansion alone.
+        candidates = []
+        for name, body in rows:
+            text = ' '.join(body.lower().split())
+            if not any(t in text for t in matched + related):
+                continue
+            score = sum(t in text for t in matched) + sum(t in text for t in related)
+            if len(specific) > 15:
+                score += sum(t in text for t in related if ' ' in t)
+            if 'link it up' in text or 'visit this website' in text:
+                score -= 5
+            if body.count('|') > 12:
+                score -= 2
+            if len(specific) <= 15:
+                score += len(set(specific).intersection(re.findall('[a-z]+', text)))
+            candidates.append((score, name, body))
+        if candidates:
+            yield [(f,b) for _,f,b in sorted(candidates, key=lambda r:-r[0])]
+
+
+def plan(prompt, sources, budget):
+    if not civilization or re.search(
+            r'earthquake|aftershock|flood|rising water|carbon monoxide|'
+            r'bleeding|tourniquet|ice storm|hypothermia|power outage|right now|'
+            r'broken (?:leg|arm)|emergency kit|gas leak|no heat|generator.{0,60}garage|'
+            r'power (?:is )?out|lost power|no electricity|blackout|winter storm|'
+            r'evacuat|wildfire|call 911|choking|unconscious', prompt, re.I):
+        return ''
+    groups = list(technical_matches(prompt))
+    if not groups:
+        # Unlisted vocabulary still reaches technical references, but only
+        # with strong evidence. Avoid pulling in unrelated pages for chat.
+        terms = list(dict.fromkeys(w for w in re.findall('[a-z]{4,}', prompt.lower())
+                                   if w not in stop and w not in {'please','could','would','there','should','tell'}))
+        if 2 <= len(terms) <= 6:
+            query = ' AND '.join(f'"{w}"' for w in terms)
+            rows = db.execute('select file,body from technical where technical match ? '
+                              'order by bm25(technical) limit 5', (query,)).fetchall()
+            if rows:
+                groups.append(rows)
+    if not groups or (len(groups) == 1 and re.search(
+            r'\b(?:drinking water|water supply|safe water|power failure|emergency)\b', prompt, re.I)
+            and not re.search(r'groundwater|aquifer|septic|microgrid', prompt, re.I)):
+        return ''
+    if re.search(r'\b(?:humanitarian|sphere|settlement|sanitation|refugee|displaced)\b', prompt, re.I):
+        focus = ' '.join(w for w in re.findall('[a-z]+',prompt.lower()) if w in
+                         {'sanitation','water','settlement','shelter','waste','health','hygiene','latrines','food'})
+        if 'sanitation' in focus or 'latrines' in focus:
+            focus = 'excreta contamination groundwater sanitation toilets'
+        rows = list(guide_matches('Sphere handbook ' + focus))
+        if rows:
+            groups.insert(1, rows)
+    limit = min(budget, 15500 if len(groups) >= 3 else 6100)
+    seen, counts, output = set(), {}, []
+    for _ in range(2):
+        for rows in groups:
+            for name, body in rows:
+                book = re.sub(r'_p\d+\.md$', '', name)
+                if name in seen or counts.get(book, 0) >= 2:
+                    continue
+                label = editions.get(name, '')
+                excerpt = f'[{name}]\n{label}\n{body}'
+                if sum(len(v)+2 for v in output)+len(excerpt) > limit:
+                    continue
+                seen.add(name)
+                counts[book] = counts.get(book, 0)+1
+                if sources is not None:
+                    sources.append(name)
+                output.append(excerpt)
+                break
+    return '\n\n'.join(output)
+
+
+def search(prompt, automatic=False, sources=None, budget=15500):
+    context = plan(prompt, sources, budget)
+    if context:
+        return context
     # Give each distinct problem a turn before filling the budget with
     # secondary matches. Keep the whole question for context across clauses.
     questions = []
@@ -264,8 +406,6 @@ def search(prompt, automatic=False, sources=None):
             found[file,body]=excerpt
             if sources is not None and file not in sources:
                 sources.append(file)
-    if guide_rows and guide_rows[0][0].startswith('Sphere_'):
-        return '\n\n'.join(found.values())
     for i in range(max(map(len, lists), default=0)):
         for rows in lists:
             if len(rows)<=i: continue

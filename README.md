@@ -24,7 +24,7 @@ The chat bridge searches across collections, sends relevant passages to your mod
 
 ## What's in the library
 
-A fresh clone includes **81 Wikipedia articles and seven emergency summaries**. The optional downloads add full manuals and practical guides. The tested installation indexed **807 Markdown files** across seven collections. That count includes individual PDF pages and can change as publishers update their material.
+A fresh clone includes **81 Wikipedia articles and seven emergency summaries**. The optional downloads add full manuals and practical guides. The tested installation indexed **2,358 Markdown files** including 1,551 Civilization pages. That count includes individual PDF pages and can change as publishers update their material.
 
 | Collection | Coverage | Installation |
 |---|---|---|
@@ -35,6 +35,7 @@ A fresh clone includes **81 Wikipedia articles and seven emergency summaries**. 
 | Medical | Extreme cold, wildfire smoke, refrigerated medicines and accessibility | Guide download |
 | Reference | Canadian household and vehicle emergency checklists | Guide download |
 | Humanitarian | Sphere Handbook (2018) on community water, sanitation, shelter, nutrition and health | Guide download |
+| Civilization | Agriculture, water, construction, energy, manufacturing, materials, environment, health, population, economics and education | [Civilization installer](#civilization-references) |
 
 ## Try it without a model
 
@@ -80,9 +81,36 @@ Follow the [manual download and extraction instructions](Extracted/Manuals/READM
 
 Restart the bridge after adding or changing files. The index is rebuilt locally in memory at startup. No workspace uploads are needed.
 
+### Civilization references
+
+The [Civilization manifest](Extracted/civilization.json) lists 13 PDF editions, SHA-256 hashes, selected PDF page ranges and rights notes. The complete installation takes about 770 MiB locally. Use these downloads for private, noncommercial study and check the terms for each source before other uses. The PDFs and generated Markdown stay outside Git.
+
+With the Python environment from the guide installation, run the following from the project root. The first command installs all 13 publications. To choose a subset, append publication IDs such as `Sandia_Microgrid NRCS_Irrigation` to that command.
+
+```sh
+.manual-env/bin/python Extracted/civilization.py
+python3 muse_search.py 'How do effective rainfall and irrigation efficiency affect a crop water budget?'
+python3 muse_search.py 'Plan groundwater, sanitation, seed storage and microgrid loads for a settlement'
+```
+
+For a standalone install, first run `python3 -m venv .manual-env` and `.manual-env/bin/python -m pip install PyMuPDF==1.26.5`. Rebuild extracts from existing PDFs with `.manual-env/bin/python Extracted/civilization.py --offline` and the same IDs if you selected a subset. Rebuilding replaces generated pages. Keep personal annotations elsewhere. A checksum mismatch stops installation without replacing the original. Review changed editions, terms, page ranges and layout before updating any pin. Restart the bridge to pick up changes.
+
+| Subject | Selected material |
+|---|---|
+| Agriculture | USDA irrigation design and water needs, SARE soil management, Utah State seed storage |
+| Water engineering and public health | USGS groundwater budgets, EPA private wells, OpenStax immunity, nutrition and fluid balance |
+| Energy and environmental recovery | Sandia microgrid design and US EPA radiological incident planning |
+| Construction and materials science | USDA Wood Handbook chapters on structures, fasteners, moisture, degradation and strength |
+| Manufacturing | OpenStax additive manufacturing processes, materials and equipment requirements |
+| Demographics, education and economics | OpenStax sociology, statistics, production, scarcity and trade |
+
+Page headers include attribution, edition, publisher URL and a relative link to the original. Use PDF viewer page numbers. Text extraction preserves many row boundaries and includes checked transcriptions of the NRCS water equations on PDF pages 75–76. Complex tables, figures, superscripts, equations, multi-column text and warnings can still lose information. Verify them on the original page and adjacent pages. The 1990s engineering references provide historical background. Check applicable current standards and local conditions before acting. US planning guidance does not establish that a site is safe.
+
+[OpenStax licensing](https://help.openstax.org/s/article/Openstax-textbook-licensing-and-customization) and the downloaded copyright pages identify noncommercial share-alike terms for these editions. The [remaining OpenStax candidates](Extracted/openstax_candidates.json) record publisher metadata and available PDF links for future review. They are excluded from installation. Broad science and math texts require more equation and diagram checks, and the microbiology text is outside this selection. SARE permits [attributed noncommercial educational use](https://www.sare.org/about/sare-outreach/publishing-with-sare-outreach/recommended-attribution-format/). No general redistribution permission is assumed for other publications.
+
 ## Use a separate library
 
-The macOS launcher sets `MUSE_LIBRARY` to the project's `Extracted` directory. That directory and its Wikipedia folder both select all seven collections. To isolate a different library, set the variable in the terminal used to start the bridge manually.
+The macOS launcher sets `MUSE_LIBRARY` to the project's `Extracted` directory. That directory and its Wikipedia folder both select all installed collections. To isolate a different library, set the variable in the terminal used to start the bridge manually.
 
 ```sh
 export MUSE_LIBRARY="/path/to/Extracted/Wikipedia"
@@ -136,7 +164,7 @@ You need a compatible GGUF chat model, a local llama-server executable and a cha
    What is an uninterruptible power supply?
    ```
 
-5. Look for `Library search` in the bridge terminal. Check citations against the files. The bridge asks the model to cite supported claims inline with `[filename.md]`. It appends **Local sources retrieved** to ordinary text answers when it supplied excerpts. This lists all files sent to the model, including ones it may have ignored. AnythingLLM source cards reflect its own retrieval.
+5. Look for `Library search` in the bridge terminal. Check citations against the files. The bridge asks the model to cite supported claims inline with `[filename.md]`. It appends **Local sources retrieved** to ordinary text answers when it supplied excerpts. This lists all files sent to the model, including ones it may have ignored. The bridge flags unrecognized bracketed filenames and common underscore tags. It cannot verify whether a cited passage actually supports a claim. AnythingLLM source cards reflect its own retrieval.
 
    Copy a source path into Finder with Shift+Command+G. Manuals use PDF viewer page numbers. Citations contain absolute filesystem paths, so review them before sharing transcripts.
 
@@ -144,11 +172,38 @@ Press Ctrl-C in each terminal to stop. Restore the client's previous provider se
 
 ## How retrieval works
 
-The bridge forwards model listing and chat completion requests to `127.0.0.1:8001`. For the latest user text, SQLite FTS5 ranks passages with BM25. A small offline vocabulary in `muse_search.py` expands everyday phrases such as “clean water” and “lost power”. Search boosts matching article titles and passages covering multiple concepts, and limits expanded results to three passages per article. For Wikipedia exports it skips end matter beginning at See also, References or External links. Phrases outside the vocabulary still use keyword search. The search takes turns across clauses and question lines and supplies roughly 6,100 characters of excerpts. The model can offer practical advice beyond the excerpts. The bridge asks it to cite filenames only for supported claims and explain important uncertainties.
+The bridge forwards model listing and chat completion requests to `127.0.0.1:8001`. For the latest user text, SQLite FTS5 ranks passages with BM25. A small offline vocabulary in `muse_search.py` expands everyday phrases such as “clean water” and “lost power”. Search boosts matching article titles and passages covering multiple concepts, and limits expanded results to three passages per article. For Wikipedia exports it skips end matter beginning at See also, References or External links. Phrases outside the vocabulary still use keyword search. The emergency path takes turns across clauses and question lines within roughly 6,100 characters. A separate planning path matches subjects across the entire request, ranks technical excerpts within each subject and mixes in relevant humanitarian material. It takes one passage per group before a second round, caps each book at two pages and allows up to 15,500 characters for three or more groups. Long client histories reduce this allowance. Character limits are approximate token safeguards. The in-memory index rebuilds at startup. Both paths use one model call. The model can offer practical advice beyond the excerpts. The bridge asks it to cite filenames only for supported claims and explain important uncertainties.
 
 Automatic search filters weak matches and keeps the client’s system prompt, context and chat history. The bridge has no persistent memory of its own. The model can use only the history and memories the client sends. Use AnythingLLM chat mode and remove any workspace instruction that limits answers to documents if you want broader advice.
 
 The optional `wiki:` prefix relaxes the match filter and replaces recognized AnythingLLM retrieval context with local excerpts. The model can still use its own knowledge. With no matching passages, the bridge forwards the original request unchanged.
+
+## Check a resource budget
+
+Send a single message beginning with `calc:` followed by JSON in the bridge. It returns the calculation directly in streaming or ordinary chat mode without invoking the model. The same object works on the command line without the prefix.
+
+```sh
+echo '{"values":{"people":250,"domestic_l_person_day":20,"area_ha":51,"crop_mm_day":1,"effective_rain_mm_day":0,"efficiency":1,"supply_l_day":18750}}' | python3 resources.py
+```
+
+These illustrative assumptions imply 510,000 L/day for irrigation plus 5,000 for domestic use, leaving 496,250 L/day unmet. Only specified uses count. A missing sector can hide a deficit. The simplified irrigation balance excludes soil storage, groundwater contributions and auxiliary uses. Enter net usable harvest yields after seed and losses. Calorie balance alone cannot establish nutritional adequacy.
+
+Combine complete groups under `values`. Use fractions from 0 to 1 for rates, capacity factors and efficiencies. Both efficiencies must be positive. Use a common starting date and matching units. Optional `sources` maps input names to citation strings supplied by the caller, for example `{"area_ha":"Field survey, plot 3"}`. The calculator separates these labels from assumptions and returns formulas, results and warnings. It cannot authenticate a label.
+
+| Calculation | Fields |
+|---|---|
+| Growth required without migration | `people`, `target_people`, `years` |
+| Annual projection with end-of-year migration | `people`, `years`, `birth_rate`, `death_rate`, `arrivals_year`, `departures_year` |
+| Calories, land and reserves | `people`, `kcal_person_day`. Add `yield_kg_ha_year` and `kcal_kg` for land, `area_ha` for comparison or `reserve_kcal` for days |
+| Harvest timing | `reserve_months`, `first_harvest_month` |
+| Irrigation | `area_ha`, `crop_mm_day`, `effective_rain_mm_day`, `efficiency` |
+| Seasonal irrigation | `irrigated_ha`, `net_mm_season`, `efficiency`. Add `season_days` for a mean daily estimate. Run separately from daily irrigation. Compare to total land with `area_ha` |
+| Other water and supply | `people` and `domestic_l_person_day`, or `industrial_l_day`. Compare any water demand against `supply_l_day` |
+| Daily electricity and storage | `generation_kw` and `capacity_factor` for supply. Use `average_kw` for demand, plus `storage_hours` and `storage_efficiency` for storage |
+| Labor | `workers`, `hours_worker_day`, `assigned_hours_day` summed across jobs |
+| Depletion and replacement | `stock` and `daily_use` in the same unit, or `service_years` and `replacement_year` |
+
+The projection uses constant annual rates for up to 200 years. It omits age structure and genetic factors. Average electrical balance omits peaks, intermittency and reliability. In long planning prompts the bridge also checks simple, unambiguous integer patterns such as “300 people … 600 people within 20 years” and a single kW rating. Review the interpretation. Automatic checks do not validate all numbers in generated answers.
 
 ## Privacy and scope
 

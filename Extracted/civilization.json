@@ -1,0 +1,109 @@
+{
+  "NRCS_Irrigation": {
+    "subject": "Agriculture",
+    "title": "USDA NRCS · Irrigation Guide · NEH 652 · September 1997 · Historical engineering reference",
+    "rights": "US federal publication. Third-party rights may apply. Local reference only.",
+    "url": "https://directives.nrcs.usda.gov/sites/default/files2/1720464454/Part%20652%20-%20Irrigation%20Guide.pdf",
+    "sha256": "f8aece361dddb2863afef0248e429bb38486e500058575a288991d2a56e4befa",
+    "pages": "16-49,52-71,73-82,84-96,189-217"
+  },
+  "USU_Seeds": {
+    "subject": "Agriculture",
+    "title": "USU Extension · Beddes, Drost & McClain · Collecting and Storing Seeds from Your Garden · November 2012",
+    "rights": "University extension fact sheet. No open license assumed. Private study only.",
+    "url": "https://extension.usu.edu/yardandgarden/research/collecting-and-storing-seeds-from-your-garden.pdf",
+    "sha256": "5f8c090968bb0bd8bc8a18a49a49e91ff62532a645cb2dc7ff8ea9d074a9a88c",
+    "pages": "1-8"
+  },
+  "SARE_Soils": {
+    "subject": "Agriculture",
+    "title": "SARE · Magdoff & van Es · Building Soils for Better Crops · 4th ed. 2021",
+    "rights": "© SARE and University of Maryland. Noncommercial education with attribution. https://www.sare.org/about/sare-outreach/publishing-with-sare-outreach/recommended-attribution-format/",
+    "url": "https://www.sare.org/wp-content/uploads/Building-Soils-for-Better-Crops.pdf",
+    "sha256": "5c5b002f9d08198fdaea5107d3b6003cf9849b019f2186d2051d1b757bf117f3",
+    "pages": "16-395"
+  },
+  "Sandia_Microgrid": {
+    "subject": "Energy",
+    "title": "Sandia National Laboratories · Microgrid Conceptual Design Guidebook · SAND2022-4842R · March 2022",
+    "rights": "Public report via DOE OSTI. No open license assumed. Private study only.",
+    "url": "https://www.osti.gov/servlets/purl/1863659",
+    "sha256": "216a01afb1979d4a85154c0abd1de48536531635f16231ebb0c285756e715684",
+    "pages": "9-45"
+  },
+  "USDA_Wood": {
+    "subject": "Construction",
+    "title": "USDA Forest Products Laboratory · Wood Handbook · FPL-GTR-282 · March 2021",
+    "rights": "US federal publication. Third-party rights may apply. Local reference only.",
+    "url": "https://research.fs.usda.gov/treesearch/download/62200.pdf",
+    "sha256": "f0b488c5637614d8e69a07abf796f9e32d7a8df956ee75ab5cc5f64f3bd5ee6f",
+    "pages": "189-202,205-230,427-437,441-459",
+    "additional": {
+      "Materials_Science": "75-90,95-113,117-159,323-341,345-361"
+    }
+  },
+  "USGS_Groundwater": {
+    "subject": "Water_Engineering",
+    "title": "USGS · Sustainability of Ground-Water Resources · Circular 1186 · 1999 · Historical hydrogeology reference",
+    "rights": "US federal publication. Third-party rights may apply. Local reference only.",
+    "url": "https://pubs.usgs.gov/circ/circ1186/pdf/circ1186.pdf",
+    "sha256": "a94db9cfd449777ca3958102e2af1708e653102037b17014c82d6cfbef86fa77",
+    "pages": "8-83"
+  },
+  "EPA_PAG": {
+    "subject": "Environmental_Recovery",
+    "title": "US EPA · Protective Action Guides and Planning Guidance for Radiological Incidents · January 2017 · US emergency planning only",
+    "rights": "US federal publication. Third-party rights may apply. Local reference only.",
+    "url": "https://www.epa.gov/sites/default/files/2017-01/documents/epa_pag_manual_final_revisions_01-11-2017_cover_disclaimer_8.pdf",
+    "sha256": "4bb8082e5c34eeed0771d6d49bc6052a06d6ae511a0194839fb91302ba1a2880",
+    "pages": "3,11-96"
+  },
+  "EPA_Well": {
+    "subject": "Public_Health",
+    "title": "US EPA · Protect Your Private Well · December 2017 PDF metadata, posted 2018",
+    "rights": "US federal publication. Third-party rights may apply. Local reference only.",
+    "url": "https://www.epa.gov/sites/default/files/2018-02/documents/epa-ogwdw-private-wells-v4.pdf",
+    "sha256": "a28f016b3bedfbeab86f2789989b2cd5c1b4b51a05b0d92243d716c957594d34",
+    "pages": "1"
+  },
+  "OpenStax_Additive": {
+    "subject": "Manufacturing",
+    "title": "OpenStax · Additive Manufacturing Essentials · published 2025-03-05",
+    "rights": "© Rice University · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/ · Access for free at openstax.org. Adapted PDF text, images omitted.",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Additive_Manufacturing_Essentials_-_WEB.pdf",
+    "sha256": "650b8bda1f26e7b53166eaae6ffc5ac3840cd922c0829d162f850d7e4b02d543",
+    "pages": "11-20,25-46,49-73,75-99,101-113,115-129,131-151,153-176"
+  },
+  "OpenStax_Anatomy": {
+    "subject": "Public_Health",
+    "title": "OpenStax · Anatomy and Physiology 2e · published 2022-04-20",
+    "rights": "© Rice University · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/ · Access for free at openstax.org. Adapted PDF text, images omitted.",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/anatomy-and-physiology-2e_-_WEB.pdf",
+    "sha256": "aa2e577b2083c343f4d57b38f00dd935dd2d98befdb38c0f368d72d636d0ff46",
+    "pages": "933-979,1101-1144,1201-1225"
+  },
+  "OpenStax_Introduction": {
+    "subject": "Demographics",
+    "title": "OpenStax · Introduction to Sociology 3e · published 2021-06-03",
+    "rights": "© Rice University · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/ · Access for free at openstax.org. Adapted PDF text, images omitted.",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/introduction-sociology-3e_-_WEB.pdf",
+    "sha256": "e70f1afc8495f4a4b481f3570cf8fbc186cbd5417b3a91033d8d01d237c0c5bd",
+    "pages": "475-493,503-520,565-583,595-619"
+  },
+  "OpenStax_Introductory": {
+    "subject": "Education",
+    "title": "OpenStax · Introductory Statistics 2e · published 2023-12-13",
+    "rights": "© Rice University · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/ · Access for free at openstax.org. Adapted PDF text, images omitted.",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/introductory-statistics-2e_-_WEB.pdf",
+    "sha256": "a79a953b75e570030c74ea6f700b8bd70f41dc8c01bf4e9618e6a0adba3a382a",
+    "pages": "17-54,77-131,417-443,629-661"
+  },
+  "OpenStax_Principles": {
+    "subject": "Economics",
+    "title": "OpenStax · Principles of Economics 3e · published 2022-12-14",
+    "rights": "© Rice University · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/ · Access for free at openstax.org. Adapted PDF text, images omitted.",
+    "url": "https://assets.openstax.org/oscms-prodcms/media/documents/principles-economics-3e_-_WEB.pdf",
+    "sha256": "2d2e7549e13a1975965bfb14a577a3d7935173ff10ca2e1d953815560590a4eb",
+    "pages": "25-39,43-58,63-93,171-196,295-310,321-334,339-366,449-459,493-512,805-821"
+  }
+}

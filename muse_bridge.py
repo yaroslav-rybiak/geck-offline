@@ -1,8 +1,8 @@
 """Local OpenAI relay. Supplement offline chat with relevant local excerpts."""
 import http.client
 from http.server import HTTPServer, BaseHTTPRequestHandler
-import json, re
-from muse_search import search, files
+import json, re, time
+from muse_search import search, files, editions
 
 from pathlib import Path
 
@@ -17,7 +17,12 @@ def source_footer(names):
         target = path
         page = ''
         match = re.fullmatch(r'(.+)_p(\d+)\.md', name)
-        if match and path.parent.parent in (project/'Extracted/Manuals', project/'Extracted/Humanitarian'):
+        if match and project/'Extracted/Civilization' in path.parents:
+            pdf = next((project/'Extracted/Civilization').glob(f'*/{match[1]}.pdf'), None)
+            if pdf:
+                target = pdf
+            page = f' · PDF page {int(match[2])}'
+        elif match and path.parent.parent in (project/'Extracted/Manuals', project/'Extracted/Humanitarian'):
             pdf = path.parent.with_suffix('.pdf')
             if pdf.is_file():
                 target = pdf
@@ -26,13 +31,27 @@ def source_footer(names):
     return '\n'.join(lines)
 
 
+def checked_footer(answer, footer):
+    # Report unexpected file tags without rewriting the model's answer or
+    # suggesting an unverified replacement. Check across streaming boundaries.
+    retrieved = set(re.findall(r'^- \*\*([^\n]+?\.md)\*\*', footer, re.M))
+    if not retrieved:
+        return footer
+    tags = re.findall(r'\[([\w.-]+\.md|[A-Za-z]+_[\w.-]+)\]', answer)
+    missing = sorted(set(tags) - retrieved)
+    if missing:
+        names = ', '.join(f'`{tag}`' for tag in missing[:10])
+        return f'\n\n**Unverified citations** — These tags were absent from the retrieved excerpts. {names}' + footer
+    return footer
+
+
 def cited_json(raw, footer):
     try:
         payload = json.loads(raw)
         for choice in payload.get('choices', []):
             message = choice.get('message', {})
             if message.get('content') and not message.get('tool_calls'):
-                message['content'] += footer
+                message['content'] += checked_footer(message['content'], footer)
         return json.dumps(payload).encode()
     except (ValueError, TypeError, AttributeError):
         return raw
@@ -42,12 +61,20 @@ def cited_stream(stream, footer):
     # Send a separate content event before finish_reason. Some clients stop
     # reading immediately on the terminal event.
     pending = {}
+    fragments = {}
+
+    def finish(index):
+        packet = pending.pop(index)
+        answer = ''.join(fragments.pop(index))
+        choice = dict(index=index, delta={'content': checked_footer(answer, footer)}, finish_reason=None)
+        return b'data: ' + json.dumps(dict(packet, choices=[choice])).encode() + b'\n\n'
+
     for line in stream:
         if line.startswith(b'data:'):
             raw = line[5:].strip()
             if raw == b'[DONE]':
-                yield from pending.values()
-                pending.clear()
+                for index in list(pending):
+                    yield finish(index)
             else:
                 try:
                     packet = json.loads(raw)
@@ -58,11 +85,10 @@ def cited_stream(stream, footer):
                     index = choice.get('index', 0)
                     delta = choice.get('delta', {})
                     if delta.get('content'):
-                        extra = dict(packet, choices=[dict(index=index, delta={'content': footer},
-                                                          finish_reason=None)])
-                        pending[index] = b'data: ' + json.dumps(extra).encode() + b'\n\n'
+                        fragments.setdefault(index, []).append(delta['content'])
+                        pending[index] = packet
                     if choice.get('finish_reason') and index in pending:
-                        event = pending.pop(index)
+                        event = finish(index)
                         if choice['finish_reason'] in ('stop', 'length'):
                             yield event
         yield line
@@ -80,7 +106,13 @@ def rewrite(data, sources=None):
     question = text.lstrip()[5:].lstrip() if explicit else text
     if not question.strip():
         return False
-    context = search(question, automatic=not explicit, sources=sources)
+    if sources is None:
+        sources = []
+    # Scale the planning allowance down for long histories. Character counts
+    # are a heuristic because the bridge does not require a model tokenizer.
+    used = sum(len(str(m.get('content',''))) for m in messages)
+    budget = max(0, min(15500, 23000-used))
+    context = search(question, automatic=not explicit, sources=sources, budget=budget)
     if not context:
         return False
     system=messages[0] if messages[0].get('role')=='system' else None
@@ -105,6 +137,21 @@ def rewrite(data, sources=None):
         'action they change. Omit optional tips if their safety warnings cannot fit. Direct the caller to share their location with responders only, never with the chat. Tell responders about injuries '
         'and mobility limits. Account for those limits throughout. Avoid speculative '
         'interventions. ')
+    if any(name in editions for name in sources):
+        from resources import planning_checks
+        instructions += (
+            'Check original PDF tables, equations and warnings before relying on extracted text. '
+            'Treat older references as background, never current safety clearance. '
+            'Use citations only for the exact facts visible below. ')
+        if len(context) > 6100:
+            instructions += (
+                'For complex plans start with feasibility, inventory unknowns and prerequisites. '
+                'Make one consistent resource ledger across phases. Separate stocks, flows, peak '
+                'loads and losses. Reconcile area, yield, demand and water across all uses '
+                '(1 mm over 1 ha = 10000 L). Show units and shortfalls. Check timing against '
+                'reserves and replacement deadlines. Address demographic uncertainty and diversity, '
+                'and describe fallback decisions if a dependency fails. '
+                + planning_checks(question))
     if 'Canada_Food_Safety.md' in context:
         instructions += (
             'Distinguish unopened fridge cooling time from room-temperature discard rules. '
@@ -129,12 +176,16 @@ def rewrite(data, sources=None):
         instructions += (
             'If a gas leak is suspected, avoid phones and switches near the leak. '
             'Call from a safe distance. ')
-    if re.search(r'\b(?:drink\w*|tap water|safe water|water supply|thirsty|dehydration)\b', question, re.I):
+    if re.search(r'\b(?:drink\w*|tap water|safe water|bottled water|water supply|thirsty|dehydration)\b', question, re.I):
         instructions += (
             'Use safe water for drinking and brushing teeth. Do not recommend '
             'rationing drinking water because supplies are low. Reduce nonessential '
             'use and request safe water from helpers. Boiling cannot make water '
             'contaminated with fuel or toxic chemicals safe. ')
+    if re.search(r'\bbottled water\b', question, re.I):
+        instructions += (
+            'Prioritize hydration throughout. Conserve nonessential water only. '
+            'Check each source tag against supplied filenames, including the .md extension. ')
     if re.search(r'\bleg\b', question, re.I):
         instructions += (
             'For a suspected broken leg, avoid moving or raising it unless needed '
@@ -150,6 +201,34 @@ def rewrite(data, sources=None):
     names=sorted(set(re.findall(r'^\[(.+?\.md)\]$',context,re.M)))
     print('Library search:',len(context),'characters from',', '.join(names),flush=True)
     return True
+
+def calculator_response(data):
+    """An explicit calculator request never goes to the language model."""
+    messages = data.get('messages') or []
+    if not messages or messages[-1].get('role') != 'user':
+        return None
+    question = messages[-1].get('content')
+    if not isinstance(question, str) or not question.lstrip().lower().startswith('calc:'):
+        return None
+    from resources import calculate
+    request = json.loads(question.lstrip()[5:])
+    if not isinstance(request, dict):
+        raise ValueError('Expected JSON object')
+    report = calculate(**request)
+    answer = json.dumps(report, indent=2, allow_nan=False)
+    base = dict(id='local-calculation', model=data.get('model','local'), created=int(time.time()))
+    message = dict(role='assistant', content=answer)
+    if data.get('stream'):
+        packets = []
+        for delta, reason in [(message, None), ({}, 'stop')]:
+            choice = dict(index=0, delta=delta, finish_reason=reason)
+            chunk = dict(base, object='chat.completion.chunk', choices=[choice])
+            packets.append('data: ' + json.dumps(chunk) + '\n\n')
+        return 'text/event-stream', (''.join(packets)+'data: [DONE]\n\n').encode()
+    choice = dict(index=0, message=message, finish_reason='stop')
+    reply = dict(base, object='chat.completion', choices=[choice])
+    return 'application/json', json.dumps(reply).encode()
+
 
 class Relay(BaseHTTPRequestHandler):
     timeout=30
@@ -169,13 +248,22 @@ class Relay(BaseHTTPRequestHandler):
                 if not 0<size<=32*1024*1024: return self.send_error(413)
                 body=self.rfile.read(size)
                 data=json.loads(body)
+                calculation = calculator_response(data)
+                if calculation:
+                    content_type, result = calculation
+                    self.send_response(200)
+                    self.send_header('Content-Type', content_type)
+                    self.send_header('Content-Length', str(len(result)))
+                    self.end_headers()
+                    self.wfile.write(result)
+                    return
                 if rewrite(data, sources):
                     body=json.dumps(data,ensure_ascii=False).encode()
                     if (data.get('response_format') or {}).get('type','text') != 'text':
                         sources.clear()
                 else:
                     sources.clear()
-            except (ValueError,TypeError,AttributeError,IndexError,KeyError):
+            except (ValueError,TypeError,AttributeError,IndexError,KeyError,RecursionError):
                 return self.send_error(400)
         upstream=http.client.HTTPConnection('127.0.0.1',8001,timeout=900)
         sent=False
