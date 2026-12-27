@@ -79,6 +79,11 @@ def answer(messages):
     text = ''.join(parts)
     if not text:
         raise ValueError('No answer received.')
+    # A paraphrase can change safety conditions even when all numbers match.
+    if 'Snow_Drinking_Water.md' in names and 'Broken_Leg_First_Aid.md' not in names:
+        note = paths['Snow_Drinking_Water.md'].read_text().partition('\n---\n')[2].strip()
+        if note not in ' '.join(text.split()):
+            print(f'\n\n[Snow_Drinking_Water.md] {note}')
     print(checked_footer(text, source_footer(names)) if names else '')
     if finish != 'stop':
         raise ValueError('Incomplete answer. Try a shorter question.')

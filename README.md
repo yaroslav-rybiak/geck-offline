@@ -30,12 +30,12 @@ To use your own model, close the terminal launcher, serve the model at `http://1
 
 ## Included library
 
-The default library contains 1,641 Markdown files. SQLite FTS5 rebuilds its in-memory index at startup. The terminal shows which files were retrieved. Search directly with `python3 muse_search.py 'How does effective rainfall affect irrigation demand?'`.
+The default library contains 1,642 Markdown files. SQLite FTS5 rebuilds its in-memory index at startup. The terminal shows which files were retrieved. Search directly with `python3 muse_search.py 'How does effective rainfall affect irrigation demand?'`.
 
 | Collection | Files | Coverage |
 |---|---:|---|
 | [Wikipedia](Extracted/Wikipedia) | 81 | Background science, disasters, energy and health |
-| [Manuals](Extracted/Manuals) | 44 | Eight guidance summaries and 36 [FEMA pages](Library/Manuals/FEMA) |
+| [Manuals](Extracted/Manuals) | 45 | Nine guidance summaries and 36 [FEMA pages](Library/Manuals/FEMA) |
 | [Practical](Library/Practical) | 7 | Food, hygiene, water shortages, communications, travel and outages |
 | [Regional](Library/Regional) | 5 | Alberta hazards and Canadian winter storms |
 | [Medical](Library/Medical) | 4 | Extreme cold, smoke, refrigerated medicines and accessibility |

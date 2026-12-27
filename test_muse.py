@@ -114,6 +114,19 @@ for prompt in ['Hello, how are you?', 'Beacon?', 'wiki: zzyyxx']:
             (wiki/'Solar_panel.md').write_text('Breaker panel and power.')
             subprocess.run([sys.executable, '-B', '-c', """
 from muse_bridge import rewrite, search, source_footer
+snow = "I do not have fresh water, but there's snow outside. How can I safely get drinkable water?"
+for question in (snow, 'Can I drink melted snow?', 'Is snowmelt potable?'):
+    sources = []
+    request = {'messages':[{'role':'user','content':question}]}
+    assert rewrite(request, sources)
+    assert sources[0] == 'Snow_Drinking_Water.md' and 'Generator_CO.md' not in sources, sources
+    instructions = request['messages'][0]['content']
+    for term in ('melting alone', 'rolling boil for 1 minute', '3 minutes above 6,500 feet',
+                 'fuel or toxic chemicals', 'untreated meltwater'):
+        assert term in instructions, instructions
+assert 'Snow_Drinking_Water.md' not in search('How do I drive in snow?', True)
+assert 'Generator_CO.md' in search(snow + ' My generator is running.', True)
+assert search('How do I get drinkable water?', True).startswith('[CDC_Emergency_Water.md]')
 leg = search('I broke my left leg during an earthquake. What can I do?', True)
 assert 'Broken_Leg_First_Aid.md' in leg and 'Do not lift it' in leg
 assert 'RICE' not in leg and 'Elevate' not in leg and 'Call for help' in leg, leg

@@ -169,7 +169,7 @@ stop=set('get me my we you scenario the a an in at of from on or and to was were
 concepts = [
     (r'\b(?:earthquakes?|aftershocks?)\b', 'earthquake|aftershocks|after the shaking stops'),
     (r'\b(?:severe|heavy|life threatening) bleeding\b', 'life-threatening external bleeding|life-threatening bleeding'),
-    (r'\b(?:clean|safe|potable|drinking|purify|treat|filter) water\b|\bwater\b.{0,40}\b(?:drink|drinkable|safe|potable)\b',
+    (r'\b(?:clean|safe|potable|drinking|drinkable|purify|treat|filter) water\b|\bwater\b.{0,40}\b(?:drink|drinkable|safe|potable)\b',
      'drinking water|water purification|potable water|water treatment|disinfecting water|boiling|filtration|disinfection'),
     (r'\b(?:disaster|emergency|catastrophe|crisis)\b', 'emergency|disaster'),
     (r'\b(?:city|urban|municipal)\b', 'urban|municipal|city'),
@@ -391,7 +391,12 @@ def search(prompt, automatic=False, sources=None, budget=15500):
     if re.search(r'earthquake|aftershock', prompt, re.I) and re.search(
             r'broken|fractur|injur|cannot move|can.t move|wheelchair|mobility', prompt, re.I):
         notes.append('CDC_Earthquake_Mobility.md')
-    if 'Flood_Drinking_Water.md' not in notes and re.search(r'drinking water|safe water|water (?:safe|shortage|supply)', prompt, re.I):
+    snow_water = (re.search(r'\b(?:snow|snowmelt|meltwater)\b', prompt, re.I)
+                  and re.search(r'\b(?:drink\w*|potable|thirsty|hydration|eat(?:ing)? snow|snow (?:for|into) water)\b', prompt, re.I))
+    if snow_water and 'Snow_Drinking_Water.md' in manual_names:
+        notes.append('Snow_Drinking_Water.md')
+    elif 'Flood_Drinking_Water.md' not in notes and (snow_water or re.search(
+            r'(?:drinking|drinkable|potable|safe) water|water (?:safe|shortage|supply|to drink)', prompt, re.I)):
         notes.append('CDC_Emergency_Water.md')
         if re.search(r'low|shortage|running out|ration|limited|scarce', prompt, re.I):
             notes.append('Red_Cross_Water_Supplies.md')
@@ -399,7 +404,7 @@ def search(prompt, automatic=False, sources=None, budget=15500):
     for name in notes:
         if name in manual_names:
             row = db.execute('select body from passages where file=? limit 1', (name,)).fetchone()
-            if row and len(row[0]) < 400:
+            if row and len(row[0]) <= 600:
                 found[name,row[0]] = f'[{name}]\n{row[0]}'
                 if sources is not None:
                     sources.append(name)
@@ -444,10 +449,16 @@ def search(prompt, automatic=False, sources=None, budget=15500):
                     continue
             # When targeted safety notes are available, avoid padding the
             # answer with articles matching only incidental words in the body.
+            if automatic and snow_water and file == 'Generator_CO.md' and file not in reserved:
+                continue
+            if automatic and file == 'Snow_Drinking_Water.md' and not snow_water:
+                continue
             if automatic and file.startswith('Flood_') and file in manual_names and not flooding:
                 continue
             if automatic and (reserved or guide_rows) and file not in manual_names:
                 title = Path(file).stem.lower().replace('_', ' ')
+                if 'Snow_Drinking_Water.md' in reserved and title in ('boiling', 'drinking water', 'water purification'):
+                    continue
                 if not re.search(r'\b' + re.escape(title) + r'\b', prompt, re.I) and not any(
                         re.search(pattern, prompt, re.I) and title in terms.split('|')
                         for pattern, terms in concepts):

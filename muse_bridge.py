@@ -178,6 +178,11 @@ def rewrite(data, sources=None):
         instructions += (
             'If a gas leak is suspected, avoid phones and switches near the leak. '
             'Call from a safe distance. ')
+    if 'Snow_Drinking_Water.md' in sources and not suspected_leg_fracture(question):
+        instructions += (
+            'For snow as drinking water, quote the complete Snow_Drinking_Water.md '
+            'excerpt verbatim with its citation. Preserve the warning that melting alone '
+            'is insufficient. Never suggest drinking untreated meltwater. ')
     if not suspected_leg_fracture(question) and re.search(r'\b(?:drink\w*|tap water|safe water|bottled water|water supply|thirsty|dehydration)\b', question, re.I):
         instructions += (
             'Use safe water for drinking and brushing teeth. Do not recommend '
