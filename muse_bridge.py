@@ -154,6 +154,18 @@ def rewrite(data, sources=None):
                 'reserves and replacement deadlines. Address demographic uncertainty and diversity, '
                 'and describe fallback decisions if a dependency fails. '
                 + planning_checks(question))
+    if 'Natural_navigation.md' in sources:
+        instructions += (
+            'For daytime navigation preserve all four equal-shadow steps, including '
+            'how to draw the circle and when to mark its second crossing. ')
+    if 'Wild_food_poisoning.md' in sources:
+        instructions += (
+            'For a suspected ingestion lead with emergency and poison centre actions. '
+            'Keep phone numbers tied to the listed regions. Do not delay for identification. ')
+    if 'Wild_food.md' in sources or 'Wild_food_poisoning.md' in sources:
+        instructions += (
+            'Do not certify a wild specimen as edible or suggest a taste test. '
+            'Distinguish prevention from a possible ingestion. ')
     if 'Campfire.md' in sources:
         instructions += (
             'Check whether an outdoor fire is safe and allowed first. If unsafe, '

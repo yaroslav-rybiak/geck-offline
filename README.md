@@ -30,13 +30,13 @@ To use your own model, close the terminal launcher, serve the model at `http://1
 
 ## Included library
 
-The default library contains 1,665 Markdown files. SQLite FTS5 rebuilds its in-memory index at startup. The terminal shows which files were retrieved. Search directly with `python3 muse_search.py 'How does effective rainfall affect irrigation demand?'`.
+The default library contains 1,687 Markdown files. SQLite FTS5 rebuilds its in-memory index at startup. The terminal shows which files were retrieved. Search directly with `python3 muse_search.py 'How does effective rainfall affect irrigation demand?'`.
 
 | Collection | Files | Coverage |
 |---|---:|---|
 | [Wikipedia](Extracted/Wikipedia) | 81 | Background science, disasters, energy and health |
 | [Manuals](Extracted/Manuals) | 45 | Nine guidance summaries and 36 [FEMA pages](Library/Manuals/FEMA) |
-| [Survival](Library/Survival/Field) | 23 | Fire, emergency shelter, signalling, navigation, wildlife, water rescue, water treatment, sanitation, food storage and first aid |
+| [Survival](Library/Survival/Field) | 45 | Shelter, fire, rescue, navigation, wildlife, water, food, first aid, sanitation and gear repair |
 | [Practical](Library/Practical) | 7 | Food, hygiene, water shortages, communications, travel and outages |
 | [Regional](Library/Regional) | 5 | Alberta hazards and Canadian winter storms |
 | [Medical](Library/Medical) | 4 | Extreme cold, smoke, refrigerated medicines and accessibility |
@@ -56,6 +56,17 @@ python3 muse_search.py 'How do I make a fire without matches or a lighter?'
 ```
 
 The guides cannot check current fire bans, weather, trail conditions or local rules. Search uses English keywords and phrases and can miss a relevant guide. Browse the [field guide directory](Library/Survival/Field) directly if the retrieved files do not address your situation.
+
+| Topic | Offline guides |
+|---|---|
+| Fire and escape | [Campfire](Library/Survival/Field/Campfire.md) · [Fire without matches](Library/Survival/Field/Fire_without_matches.md) · [Bow drill](Library/Survival/Field/Bow_drill.md) · [Home fire escape](Library/Survival/Field/Home_fire_escape.md) · [Extinguisher use](Library/Survival/Field/Extinguisher_use.md) |
+| Shelter and exposure | [Tarp shelter](Library/Survival/Field/Tarp_shelter.md) · [Debris shelter](Library/Survival/Field/Debris_shelter.md) · [Snow shelter](Library/Survival/Field/Snow_shelter.md) · [Cold exposure](Library/Survival/Field/Cold_exposure.md) · [Heat illness](Library/Survival/Field/Heat_illness.md) |
+| Navigation and rescue | [Day hike kit](Library/Survival/Field/Day_hike_kit.md) · [Compass bearing](Library/Survival/Field/Compass_bearing.md) · [Terrain reading](Library/Survival/Field/Terrain_reading.md) · [Natural navigation](Library/Survival/Field/Natural_navigation.md) · [Lost and signalling](Library/Survival/Field/Lost_and_signalling.md) · [Personal locator beacon](Library/Survival/Field/Personal_locator_beacon.md) · [Wilderness evacuation](Library/Survival/Field/Wilderness_evacuation.md) |
+| First aid | [Severe bleeding](Library/Survival/Field/Severe_bleeding.md) · [Wound care](Library/Survival/Field/Wound_care.md) · [Burn first aid](Library/Survival/Field/Burn_first_aid.md) · [Limb splint](Library/Survival/Field/Limb_splint.md) · [Wild food poisoning](Library/Survival/Field/Wild_food_poisoning.md) |
+| Water and sanitation | [Dry country water](Library/Survival/Field/Dry_country_water.md) · [Rain collection](Library/Survival/Field/Rain_collection.md) · [Stream water](Library/Survival/Field/Stream_water.md) · [Emergency toilet](Library/Survival/Field/Emergency_toilet.md) · [Outdoor sanitation](Library/Survival/Field/Outdoor_sanitation.md) |
+| Water hazards | [Ice self rescue](Library/Survival/Field/Ice_self_rescue.md) · [River crossing](Library/Survival/Field/River_crossing.md) · [Capsize](Library/Survival/Field/Capsize.md) · [Rip current](Library/Survival/Field/Rip_current.md) |
+| Food and wildlife | [Shore fishing](Library/Survival/Field/Shore_fishing.md) · [Wild food](Library/Survival/Field/Wild_food.md) · [Bear encounter](Library/Survival/Field/Bear_encounter.md) · [Bear food storage](Library/Survival/Field/Bear_food_storage.md) · [Off grid cooking](Library/Survival/Field/Off_grid_cooking.md) · [Pantry storage](Library/Survival/Field/Pantry_storage.md) · [Fruit drying](Library/Survival/Field/Fruit_drying.md) |
+| Tools and repairs | [Knife care](Library/Survival/Field/Knife_care.md) · [Plant cordage](Library/Survival/Field/Plant_cordage.md) · [Bowline](Library/Survival/Field/Bowline.md) · [Camp knots](Library/Survival/Field/Camp_knots.md) · [Gear repair](Library/Survival/Field/Gear_repair.md) · [Clothing care](Library/Survival/Field/Clothing_care.md) · [Boot care](Library/Survival/Field/Boot_care.md) |
 
 ### Civilization books and technical references
 

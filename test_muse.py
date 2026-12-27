@@ -231,6 +231,32 @@ assert gecko.MODEL.read_bytes() == b'existing'
 from muse_search import field_names, field_guides, search
 from muse_bridge import rewrite
 questions = {
+    'How do I keep food without a fridge?': 'Pantry_storage',
+    'I was burned by boiling water': 'Burn_first_aid',
+    'I have no compass. How do I navigate?': 'Natural_navigation',
+    'How can I catch fish from shore?': 'Shore_fishing',
+    'Can I eat an unknown mushroom?': 'Wild_food',
+    'How do I forage for wild berries?': 'Wild_food',
+    'My child ate berries from a bush': 'Wild_food_poisoning',
+    'How do I build a snow shelter?': 'Snow_shelter',
+    'Can I sleep in the woods without a tent or tarp?': 'Debris_shelter',
+    'How do I make a splint for an injured wrist?': 'Limb_splint',
+    'I burned my hand on the pot': 'Burn_first_aid',
+    'How do I clean a wound?': 'Wound_care',
+    'How do I evacuate an injured hiker?': 'Wilderness_evacuation',
+    'How do I safely sharpen my knife?': 'Knife_care',
+    'How do I make rope from grass?': 'Plant_cordage',
+    'How do I fix a torn backpack strap?': 'Gear_repair',
+    'How do I tie a rope to a post?': 'Camp_knots',
+    'How do I join two ropes?': 'Camp_knots',
+    'How do I find safe water in a dry area?': 'Dry_country_water',
+    'How can I collect rainwater for drinking?': 'Rain_collection',
+    'How do I preserve food without electricity?': 'Fruit_drying',
+    'How do I cook during a power outage?': 'Off_grid_cooking',
+    'How do I repair a torn jacket?': 'Clothing_care',
+    'How do I dry my hiking boots?': 'Boot_care',
+    'How do I read contour lines on a map?': 'Terrain_reading',
+    'How do I find north without a compass?': 'Natural_navigation',
     'How do I put out a campfire?': 'Campfire',
     'How do I keep a fire going with wet wood?': 'Campfire',
     'How do I signal a helicopter?': 'Lost_and_signalling',
@@ -278,6 +304,16 @@ for place in ['in my tent', 'during a fire ban', 'indoors']:
 for question in ['How does groundwater pumping affect water in a river?',
                  'What if a wildfire is nearby?', 'Which tent is lighter?']:
     assert not field_guides(question), question
+assert 'Limb_splint.md' not in field_guides('How do I make a splint for a broken leg?')
+assert field_guides('How do I build a shelter without a tarp?') == ['Debris_shelter.md']
+assert field_guides('How do I navigate without a compass?') == ['Natural_navigation.md']
+request = {'messages':[{'role':'user','content':'I ate a wild mushroom'}]}
+sources = []
+assert rewrite(request, sources)
+assert sources[0] == 'Wild_food_poisoning.md'
+instructions = request['messages'][0]['content']
+assert 'Do not delay for identification' in instructions and 'Do not induce vomiting' in instructions
+assert 'Wild_food_poisoning.md' not in field_guides('Can I eat this mushroom?')
 context = search('I fell through the ice. My generator is running in the garage.', True)
 assert all(name in context for name in ['Ice_self_rescue.md','Cold_exposure.md','Generator_CO.md'])
 """], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=str(wiki.parent),

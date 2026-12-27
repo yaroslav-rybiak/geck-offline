@@ -119,6 +119,44 @@ field_topics = [
     (
         r'heat ?(?:stroke|exhaustion|illness)|(?:confus|slurr|dizz)\w*.{0,40}(?:heat|hot sun)',
         'Heat_illness'),
+    (r'\b(?:scald(?:ed|s)?|burn(?:ed|t)? (?:my|his|her|our|skin)|(?:treat|cool|thermal|bad|minor|severe|first aid for) (?:a |the )?burns?|burn first aid|(?:a|the|my) burn|burn(?:ed|t) (?:by|on|with))\b', 'Burn_first_aid'),
+    (r'\b(?:wound care|cuts? and (?:scrapes|grazes)|cut (?:my|his|her) (?:hand|finger|arm|leg|foot))\b|'
+     r'\b(?:clean|wash|treat|disinfect|dress|bandage|care for|infected)\w*.{0,30}\b(?:cut|wound|scrape|graze)s?\b', 'Wound_care'),
+    (r'\bsplint(?:ing|s)?\b|(?:broke|fractur|injur)\w*.{0,16}\b(?:wrist|forearm)\b', 'Limb_splint'),
+    (r'\b(?:medical evacuation|medevac|injured hiker|wilderness evacuation|evacuate an? injured)\b|'
+     r'(?:injur|hurt|broke|rescue|evacuat)\w*.{0,50}(?:trail|backcountry|wilderness|mountains|cannot walk|can.t walk)|'
+     r'(?:hik\w*|trail|backcountry|wilderness).{0,45}(?:evacuat|injur|cannot walk|can.t walk)', 'Wilderness_evacuation'),
+    (r'\b(?:snow (?:shelter|trench|cave|windbreak)|quinzhee|igloo)s?\b|shelter.{0,25}\bsnow\b', 'Snow_shelter'),
+    (r'\b(?:debris (?:shelter|hut)|leaf hut|natural shelter|lean.to)\b|'
+     r'(?:shelter|overnight|camp|sleep).{0,46}(?:no |without |don.t have |lack ).{0,25}(?:tarp|tent|tools|gear|equipment)|'
+     r'(?:no |without ).{0,20}(?:tent|tarp|gear|tools).{0,35}shelter', 'Debris_shelter'),
+    (r'\b(?:dry area|dry terrain|arid|desert|dry country|drought|dry region)\b.{0,45}(?:drinking|water|thirst)|'
+     r'(?:find|locate|obtain|source|get|out of).{0,24}\bwater\b.{0,42}\b(?:dry|arid|desert|drought|no rain|hasn.t rained)\b', 'Dry_country_water'),
+    (r'\b(?:catch|harvest|collect|drink|treat|use|purify)\w*.{0,30}\brain(?: ?water)?\b|'
+     r'\brain ?water\b.{0,35}(?:safe|drink|catch|collect|harvest|purif|treat)', 'Rain_collection'),
+    (r'\b(?:navigat\w*|direction|north|find my way|orient\w*).{0,32}\b(?:without|no|lost|don.t have)\b.{0,24}(?:compass|equipment|gear|gps|map)|'
+     r'\b(?:without|no|lost|don.t have)\b.{0,20}\b(?:compass|gps|map)\b.{0,42}(?:navigat|direction|find north|orient)|'
+     r'\b(?:polaris|north star|shadow stick|natural navigation|navigate by (?:the )?(?:sun|stars))\b', 'Natural_navigation'),
+    (r'\b(?:terrain (?:reading|interpretation)|read(?:ing)? (?:the )?terrain|contour (?:lines?|intervals?)|topo(?:graphic|graphical)? maps?)\b', 'Terrain_reading'),
+    (r'\b(?:catch(?:ing)? (?:a |some )?fish|fish(?:ing)? from (?:the )?(?:bank|shore)|shore fishing|go fishing|fishing (?:rig|basics|line|knot)|bobber|clinch knot|how (?:do i|can i|to) fish)\b', 'Shore_fishing'),
+    (r'\b(?:forag(?:e|ing)|wild (?:food|plants?|fruit|berries|greens)|(?:edible|poisonous|toxic) (?:berries|plants?|greens)|mushrooms?|toadstools?)\b|'
+     r'\b(?:eat|edible|safe|poisonous)\b.{0,32}\b(?:berries|berry|plant|leaves)\b', 'Wild_food'),
+    (r'(?:sharpen|hone|maintain|care for|dull)\w*.{0,30}\b(?:knife|knives|blade)\b|knife (?:maintenance|care|sharpening)|whetstone', 'Knife_care'),
+    (r'\b(?:cordage|reverse wrap|twist\w* (?:plant )?fib(?:re|er)s)\b|(?:make|weave|braid|twist).{0,22}\b(?:rope|cord|string|twine)\b', 'Plant_cordage'),
+    (r'(?:repair|mend|fix|sew|patch|torn|ripped|broken).{0,35}\b(?:pack|backpack|strap|webbing|buckle|gear|equipment)\b|'
+     r'(?:strap|backpack|buckle|gear|equipment).{0,25}(?:repair|ripped|torn|broke|tear)', 'Gear_repair'),
+    (r'\b(?:sheet bend|half hitch(?:es)?|camp(?:ing)? knots?|join (?:two )?(?:cords|ropes)|tie (?:a )?(?:rope|line) to (?:a )?(?:post|tree))\b', 'Camp_knots'),
+    (r'(?:keep|preserv\w*|stor\w*).{0,22}food.{0,30}without (?:a |an )?(?:fridge|refrigerat\w*|electricity|power)|'
+     r'\b(?:pantry storage|root cellar|shelf.stable food|food storage without power)\b', 'Pantry_storage'),
+    (r'(?:dry|dehydrat|preserv)\w*.{0,25}\b(?:fruits?|apples?|pears?|plums?)\b|sun[ -]dry|'
+     r'(?:preserv\w*|stor\w*).{0,22}food.{0,30}without (?:a )?(?:fridge|refrigeration|electricity|power)', 'Fruit_drying'),
+    (r'\b(?:off.grid cook\w*|camp cooking|cooking outdoors|cook\w* (?:over|on) (?:a )?(?:campfire|camp stove))\b|'
+     r'cook\w*.{0,40}(?:without (?:power|electricity|gas)|power outage|blackout|no power|off.grid)|'
+     r'(?:power outage|no power|without electricity|blackout).{0,40}cook', 'Off_grid_cooking'),
+    (r'(?:maintain|mend|repair|patch|sew|dry|layer|wash)\w*.{0,32}\b(?:clothing|clothes|shirt|jacket|trousers|pants|layers)\b|'
+     r'\b(?:clothing (?:maintenance|repair|layers)|layering (?:clothes|clothing)|dress (?:for|in) (?:the )?cold)\b', 'Clothing_care'),
+    (r'(?:care|maintain|repair|clean|dry|lace|wet|soaked)\w*.{0,30}\b(?:boots?|footwear|shoes?)\b|'
+     r'\b(?:boots?|footwear|shoes?)\b.{0,28}(?:care|maintenance|wet|soaked|dry|clean|rub|lace)', 'Boot_care'),
     (r'\brip (?:current|tide)s?\b|\briptides?\b', 'Rip_current'),
     (r'\bcapsiz\w*|(?:kayak|canoe|boat).{0,25}(?:flip|tip|overturn|swamp)', 'Capsize'),
     (r'\bplbs?\b|personal locator beacons?|406 mhz beacon', 'Personal_locator_beacon'),
@@ -182,9 +220,14 @@ field_topics = [
 # Only suppress an overlapping background article when its own procedure
 # is present. Other hazards in a mixed question still need their references.
 field_replacements = {
-    'boiling': ('Stream_water.md',),
-    'compass': ('Compass_bearing.md',),
-    'tent': ('Campfire.md', 'Tarp_shelter.md'),
+    'boiling': ('Stream_water.md', 'Dry_country_water.md', 'Rain_collection.md', 'Burn_first_aid.md'),
+    'drinking water': ('Dry_country_water.md', 'Rain_collection.md'),
+    'water purification': ('Dry_country_water.md', 'Rain_collection.md'),
+    'burn': ('Burn_first_aid.md',),
+    'wound': ('Wound_care.md',),
+    'rope': ('Camp_knots.md', 'Plant_cordage.md'),
+    'compass': ('Compass_bearing.md', 'Natural_navigation.md'),
+    'tent': ('Campfire.md', 'Tarp_shelter.md', 'Debris_shelter.md', 'Snow_shelter.md'),
     'fire extinguisher': ('Extinguisher_use.md',),
     'bleeding': ('Severe_bleeding.md',),
     'heat wave': ('Heat_illness.md',),
@@ -196,6 +239,17 @@ def field_guides(prompt):
         return []
     query = ' '.join(prompt.lower().split())
     names = [stem for pattern, stem in field_topics if re.search(pattern, query)]
+    if re.search(r'\b(?:ate|eaten|swallowed|ingested|tasted|poisoning|ingestion)\b', query) and re.search(
+            r'\b(?:mushrooms?|toadstools?|plants?|berries|berry|leaves|wild greens)\b', query):
+        names.insert(0, 'Wild_food_poisoning')
+    if 'Limb_splint' in names and re.search(r'\b(?:leg|shin|thigh|spine|neck|back|pelvis|femur)\b', query) and not re.search(
+            r'\b(?:arm|wrist|forearm)\b', query):
+        names.remove('Limb_splint')
+    if 'Natural_navigation' in names and 'Compass_bearing' in names:
+        names.remove('Compass_bearing')
+    if 'Tarp_shelter' in names and ('Snow_shelter' in names or (
+            'Debris_shelter' in names and not re.search(r'\b(?:with|using|only|have just) (?:a )?tarp\b', query))):
+        names.remove('Tarp_shelter')
     if 'Ice_self_rescue' in names and 'Cold_exposure' not in names:
         names.append('Cold_exposure')
 
