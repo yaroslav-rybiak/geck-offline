@@ -11,7 +11,9 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
+import threading
 import time
 
 from muse_bridge import paths, calculator_response, checked_footer, files, rewrite, source_footer
@@ -22,7 +24,15 @@ PORT = 8001
 HELP = '/new clears chat history   /paste starts multiline input   /exit quits   /help shows commands'
 
 
+def thinking_timer(started, stopped):
+    while not stopped.is_set():
+        seconds = int(time.monotonic() - started)
+        print(f'\rThinking... {seconds:2d}s', end='', flush=True)
+        stopped.wait(1)
+
+
 def answer(messages):
+    started = time.monotonic()
     # Retrieval modifies the outgoing system prompt. Keep excerpts out of history.
     request = dict(model='gecko', messages=[dict(m) for m in messages])
     calculation = calculator_response(request)
@@ -55,13 +65,25 @@ def answer(messages):
     connection = http.client.HTTPConnection(HOST, PORT, timeout=300)
     parts = []
     finish = None
+    stopped = threading.Event()
+    timer = None
+
+    def clear_timer():
+        if timer is not None and not stopped.is_set():
+            stopped.set()
+            timer.join()
+            print('\r\033[2K', end='', flush=True)
+
     try:
+        print()
+        if sys.stdout.isatty():
+            timer = threading.Thread(target=thinking_timer, args=(started, stopped), daemon=True)
+            timer.start()
         connection.request('POST', '/v1/chat/completions', json.dumps(request),
                            {'Content-Type': 'application/json'})
         reply = connection.getresponse()
         if reply.status != 200:
             raise ValueError(f'Model returned HTTP {reply.status}. Try /new or shorten the message.')
-        print('\nGECKO> ', end='', flush=True)
         for line in reply:
             if not line.startswith(b'data:'):
                 continue
@@ -71,10 +93,14 @@ def answer(messages):
             for choice in json.loads(data).get('choices', []):
                 text = choice.get('delta', {}).get('content')
                 if text:
+                    if not parts:
+                        clear_timer()
+                        print('GECKO> ', end='', flush=True)
                     parts.append(text)
                     print(text, end='', flush=True)
                 finish = choice.get('finish_reason') or finish
     finally:
+        clear_timer()
         connection.close()
     text = ''.join(parts)
     if not text:
