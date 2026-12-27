@@ -30,12 +30,13 @@ To use your own model, close the terminal launcher, serve the model at `http://1
 
 ## Included library
 
-The default library contains 1,642 Markdown files. SQLite FTS5 rebuilds its in-memory index at startup. The terminal shows which files were retrieved. Search directly with `python3 muse_search.py 'How does effective rainfall affect irrigation demand?'`.
+The default library contains 1,665 Markdown files. SQLite FTS5 rebuilds its in-memory index at startup. The terminal shows which files were retrieved. Search directly with `python3 muse_search.py 'How does effective rainfall affect irrigation demand?'`.
 
 | Collection | Files | Coverage |
 |---|---:|---|
 | [Wikipedia](Extracted/Wikipedia) | 81 | Background science, disasters, energy and health |
 | [Manuals](Extracted/Manuals) | 45 | Nine guidance summaries and 36 [FEMA pages](Library/Manuals/FEMA) |
+| [Survival](Library/Survival/Field) | 23 | Fire, emergency shelter, signalling, navigation, wildlife, water rescue, water treatment, sanitation, food storage and first aid |
 | [Practical](Library/Practical) | 7 | Food, hygiene, water shortages, communications, travel and outages |
 | [Regional](Library/Regional) | 5 | Alberta hazards and Canadian winter storms |
 | [Medical](Library/Medical) | 4 | Extreme cold, smoke, refrigerated medicines and accessibility |
@@ -43,6 +44,18 @@ The default library contains 1,642 Markdown files. SQLite FTS5 rebuilds its in-m
 | [Civilization](Library/Civilization) | 1,498 | Agriculture, groundwater, construction, energy budgeting, manufacturing, materials, environmental recovery, public health, demographics, economics and education |
 
 **Check critical advice against the original source.** A retrieved file can be irrelevant, and the model can misquote or contradict it. Text extracts can lose diagrams, table alignment, equations and warnings. Page numbers refer to the PDF viewer. Older engineering references provide historical context. Check current local requirements. In an emergency, contact local emergency services when possible.
+
+### Survival field guides
+
+Try **How do I make a fire? I do not have matches or a lighter.** The [campfire guide](Library/Survival/Field/Campfire.md) covers site safety, fuel and extinguishing. [Ignition options](Library/Survival/Field/Fire_without_matches.md) depend on the kit you have. The [bow drill](Library/Survival/Field/Bow_drill.md) takes practice. Each field guide includes source links and can be read offline without starting the model.
+
+To read the relevant excerpts immediately, run this from the repository directory.
+
+```sh
+python3 muse_search.py 'How do I make a fire without matches or a lighter?'
+```
+
+The guides cannot check current fire bans, weather, trail conditions or local rules. Search uses English keywords and phrases and can miss a relevant guide. Browse the [field guide directory](Library/Survival/Field) directly if the retrieved files do not address your situation.
 
 ### Civilization books and technical references
 

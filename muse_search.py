@@ -48,12 +48,14 @@ for file in files:
             chunk+=para+'\n\n'
     if chunk.strip(): db.execute('insert into passages values (?,?)',(file.name,chunk.strip()))
 
-collections = ('Practical', 'Regional', 'Medical', 'Reference', 'Community')
+collections = ('Practical', 'Regional', 'Medical', 'Reference', 'Community', 'Survival')
 guides = []
 if library.resolve() == (root/'Extracted/Wikipedia').resolve():
     for category in collections:
         guides.extend(installed(category))
 files.extend(guides)
+personal_names = {p.name for p in manuals if p.parent.name == 'Personal'}
+field_names = {p.name for p in guides if p.parent.parent.name == 'Survival'}
 community = {p.name for p in guides if p.parent.parent.name == 'Community'}
 db.create_function('community_guide', 1, community.__contains__)
 civilization = []
@@ -101,11 +103,126 @@ for path in guides:
         if paragraph:
             chunk+=paragraph+'\n'
 
+# Field guides are short, single procedures. Select them before the technical
+# fallback so e.g. "fall through ice" cannot be routed to a soil textbook.
+field_topics = [
+    (
+        r'\b(?:house|home|building|apartment|kitchen|room|garage) (?:is |caught |on |is on )?fire\b|'
+        r'(?:fire|smoke) (?:starts? |started |spreading )?in (?:the |our |my |a )?(?:house|home|apartment|kitchen|building)|'
+        r'escape (?:a |the )?(?:fire|burning building)',
+        'Home_fire_escape'),
+    (
+        r'(?:severe|heavy|life.threatening|uncontrolled|stop|profuse) (?:external )?bleeding|'
+        r'bleeding (?:heavily|badly|a lot|profusely)|'
+        r'blood (?:is )?(?:spurting|gushing)|tourniquet',
+        'Severe_bleeding'),
+    (
+        r'heat ?(?:stroke|exhaustion|illness)|(?:confus|slurr|dizz)\w*.{0,40}(?:heat|hot sun)',
+        'Heat_illness'),
+    (r'\brip (?:current|tide)s?\b|\briptides?\b', 'Rip_current'),
+    (r'\bcapsiz\w*|(?:kayak|canoe|boat).{0,25}(?:flip|tip|overturn|swamp)', 'Capsize'),
+    (r'\bplbs?\b|personal locator beacons?|406 mhz beacon', 'Personal_locator_beacon'),
+    (
+        r'\b(?:grizzly|bear)s?\b.{0,38}(?:attack|charg|encounter|follow|stalk|approach|chase|nearby|outside|in (?:my |our )?camp)|'
+        r'(?:meet|see|avoid|escape|encounter|attack|approach|surprise|survive).{0,36}\b(?:grizzly|bear)s?\b',
+        'Bear_encounter'),
+    (
+        r'(?:bucket|emergency|temporary|makeshift) toilet|(?:sewer|sewage).{0,32}(?:down|outage|off|fail)|'
+        r'toilet.{0,40}(?:without water|no water|flush|sewer|outage)',
+        'Emergency_toilet'),
+    (r'\bfire extinguishers?\b', 'Extinguisher_use'),
+    (
+        r'\b(?:fall|fell|fallen|break|broke|gone|go|went|slip)\w* (?:in|through|into) (?:the |thin |lake )*ice\b|'
+        r'ice (?:gave way|broke beneath)|ice self[ -]rescue',
+        'Ice_self_rescue'),
+    (
+        r'hypothermia|(?:soak\w*|wet|drenched).{0,55}(?:cold|freezing|warm|shiver|clothes)|'
+        r'(?:cold|freezing|warm|shiver).{0,55}(?:wet|soaked|drenched)|'
+        r'(?:stay|keep|get) warm (?:outside|outdoors|without (?:a )?fire)',
+        'Cold_exposure'),
+    (
+        r'\blost\b.{0,40}(?:hik|trail|forest|woods|wilderness|mountain|backcountry|bush)|'
+        r'(?:hik\w*|trail|forest|woods|wilderness|backcountry).{0,40}\blost\b|'
+        r'lost (?:my|our) way|signal\w* (?:for |a |an )?(?:help|rescue|sos|helicopter|aircraft|plane)|'
+        r'(?:whistle|mirror).{0,30}(?:rescue|signal|help)',
+        'Lost_and_signalling'),
+    (
+        r'\btarp\b|(?:make|build|erect|improvise|emergency|survival|outdoor|wilderness|pitch)\w* (?:a |an |temporary |rain |survival |emergency )*shelter\b|'
+        r'(?:sleep|overnight|camp).{0,35}without (?:a )?tent',
+        'Tarp_shelter'),
+    (r'\bbowline\b', 'Bowline'),
+    (
+        r'\bcompass\b.{0,40}(?:bearing|map|declination|navigat)|'
+        r'(?:use|bearing|map|navigat\w*).{0,40}\bcompass\b|'
+        r'(?:take|follow|find) a bearing',
+        'Compass_bearing'),
+    (
+        r'(?:cross\w*|ford\w*)\b.{0,36}\b(?:river|creek|stream)\b|'
+        r'\b(?:river|creek|stream)\b.{0,36}\b(?:cross\w*|ford)\b',
+        'River_crossing'),
+    (
+        r'\b(?:stream|creek|river|lake|backcountry|pond)\b.{0,45}\b(?:drink\w*|filter\w*|boil\w*|purif\w*|potable|disinfect\w*)\b|'
+        r'\b(?:drink\w*|filter\w*|treat\w*|purif\w*|boil\w*|disinfect\w*|potable|safe water)\b.{0,45}\b(?:stream|creek|river|lake|pond)\b',
+        'Stream_water'),
+    (
+        r'\bbears?\b.{0,40}(?:food|smell|storage|canister|locker|hang|garbage)|'
+        r'(?:food|trash|garbage|scented|toiletries).{0,45}\bbears?\b',
+        'Bear_food_storage'),
+    (
+        r'\bcat ?holes?\b|wag bags?|(?:poop|toilet|human waste|bathroom|defecate).{0,40}(?:outdoors|woods|wild|camp|hik|backcountry)|'
+        r'(?:camp|hik|backcountry|trail).{0,40}(?:toilet|poop|human waste|bathroom)',
+        'Outdoor_sanitation'),
+    (
+        r'(?:pack|gear|kit|bring|take|carry|checklist|essentials|turnaround time).{0,40}\bhik(?:e|ing)\b|'
+        r'\bhik(?:e|ing)\b.{0,40}(?:pack|gear|kit|bring|carry|checklist|essentials|turnaround time)|'
+        r'ten essentials',
+        'Day_hike_kit'),
+]
+
+# Only suppress an overlapping background article when its own procedure
+# is present. Other hazards in a mixed question still need their references.
+field_replacements = {
+    'boiling': ('Stream_water.md',),
+    'compass': ('Compass_bearing.md',),
+    'tent': ('Campfire.md', 'Tarp_shelter.md'),
+    'fire extinguisher': ('Extinguisher_use.md',),
+    'bleeding': ('Severe_bleeding.md',),
+    'heat wave': ('Heat_illness.md',),
+}
+
+
+def field_guides(prompt):
+    if not field_names:
+        return []
+    query = ' '.join(prompt.lower().split())
+    names = [stem for pattern, stem in field_topics if re.search(pattern, query)]
+    if 'Ice_self_rescue' in names and 'Cold_exposure' not in names:
+        names.append('Cold_exposure')
+
+    ignition = re.search(
+        r'\b(?:ferro(?:cerium)? ?rod|fire ?steel|flint (?:and|&) steel|bow[ -]drill|friction fire|fire[ -]?making|fire[ -]?starting|firelighting|tinder|kindling)\b', query)
+    build = re.search(
+        r'\b(?:mak(?:e|ing)|start(?:ing)?|build(?:ing)?|light(?:ing)?|ignit(?:e|ing)|get)\s+(?:(?:a|the|my|our|small|wood|cooking|survival) )*(?:camp ?)?fire\b', query)
+    missing = (re.search(r'\b(?:matches|lighter)\b', query)
+               and re.search(r'\b(?:fire|campfire|flame)\b', query))
+    unsafe_site = re.search(
+        r'\b(?:indoors?|inside|in (?:a |my |the )?(?:tent|car|garage|house|shelter)|fire ban|burn ban|gas leak|wildfire)\b', query)
+    camp = re.search(
+        r'\b(?:camp ?fire|firewood|keep (?:a |the )?fire (?:going|lit)|wet (?:kindling|firewood))\b', query)
+    if 'Home_fire_escape' not in names and (ignition or build or missing or camp):
+        names.append('Campfire')
+        if not unsafe_site and (ignition or build or missing):
+            names.append('Fire_without_matches')
+            if not re.search(r'ferro|flint|fire ?steel', query) or 'drill' in query:
+                names.append('Bow_drill')
+    return [name+'.md' for name in names if name+'.md' in field_names]
+
+
 # Topic cues select relevant publications. Rank passages within each publication
 # separately so a long handbook cannot crowd out a short household checklist.
 guide_topics = [
     (r'camp(?:ing)? stove|indoor heating|carbon monoxide|warm.*car', 'Canada_Power_Outages', 'camping stoves|garage|indoors'),
-    (r'ice storm|winter blackout|no heat|lost heat|freezing.*outage|stay warm|power outage.*cold', 'Alberta_Outages', 'extreme cold|blankets|camp stoves'),
+    (r'ice storm|winter blackout|no heat|lost heat|freezing.*outage|stay warm(?! (?:outside|outdoors|in wet|without (?:a )?fire))|power outage.*cold', 'Alberta_Outages', 'extreme cold|blankets|camp stoves'),
     (r'hypothermia|frostbite|extreme cold|below zero|[−-]\d+\s*°?c\b', 'Canada_Extreme_Cold', 'hypothermia|shivering|immediate medical|## hypothermia'),
     (r'fridge|refrigerator|freezer|food safety|food.*(?:outage|electricity|power)|(?:outage|power|electricity).*food', 'Canada_Food_Safety', 'unopened refrigerator|freezer|hours'),
     (r'water.{0,24}(?:per person|litres|days)|how much water|limited bottled water|emergency kit|72.hour', 'Canada_Emergency_Kit', 'litres|water and food'),
@@ -354,7 +471,8 @@ def suspected_leg_fracture(prompt):
 
 def search(prompt, automatic=False, sources=None, budget=15500):
     fracture = suspected_leg_fracture(prompt)
-    context = '' if fracture else plan(prompt, sources, budget)
+    field = field_guides(prompt)
+    context = '' if fracture or field else plan(prompt, sources, budget)
     if context:
         return context
     # Give each distinct problem a turn before filling the budget with
@@ -421,7 +539,9 @@ def search(prompt, automatic=False, sources=None, budget=15500):
             found[page,section] = f'[{page}]\nEarthquake\n{section}'
             if sources is not None:
                 sources.append(page)
-    guide_rows = list(guide_matches(prompt, fallback=not reserved))
+    guide_rows = [row for name in field for row in db.execute(
+        'select file,body from guides where file=? order by rowid', (name,))]
+    guide_rows.extend(guide_matches(prompt, fallback=not (reserved or field)))
     for file, body in guide_rows:
         excerpt = f'[{file}]\n{body}'
         if sum(len(v)+2 for v in found.values())+len(excerpt)<=6100:
@@ -449,6 +569,11 @@ def search(prompt, automatic=False, sources=None, budget=15500):
                     continue
             # When targeted safety notes are available, avoid padding the
             # answer with articles matching only incidental words in the body.
+            if (automatic and field and file in manual_names and file not in reserved
+                    and file not in personal_names and not fracture):
+                # Generic manual matches (e.g. "cross" in Red Cross) should
+                # not displace the matched field procedure or safety notes.
+                continue
             if automatic and snow_water and file == 'Generator_CO.md' and file not in reserved:
                 continue
             if automatic and file == 'Snow_Drinking_Water.md' and not snow_water:
@@ -457,6 +582,8 @@ def search(prompt, automatic=False, sources=None, budget=15500):
                 continue
             if automatic and (reserved or guide_rows) and file not in manual_names:
                 title = Path(file).stem.lower().replace('_', ' ')
+                if any(name in field for name in field_replacements.get(title, ())):
+                    continue
                 if 'Snow_Drinking_Water.md' in reserved and title in ('boiling', 'drinking water', 'water purification'):
                     continue
                 if not re.search(r'\b' + re.escape(title) + r'\b', prompt, re.I) and not any(
@@ -475,4 +602,5 @@ if __name__ == '__main__':
         raise SystemExit('Usage: python3 muse_search.py "Question?"')
     if not files:
         raise SystemExit(f'No Markdown files under {library}/*/*.md')
-    print(search(' '.join(sys.argv[1:])) or 'No matching passages.')
+    question = ' '.join(sys.argv[1:])
+    print(search(question, automatic=bool(field_guides(question))) or 'No matching passages.')

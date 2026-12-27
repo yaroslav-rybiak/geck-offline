@@ -154,6 +154,12 @@ def rewrite(data, sources=None):
                 'reserves and replacement deadlines. Address demographic uncertainty and diversity, '
                 'and describe fallback decisions if a dependency fails. '
                 + planning_checks(question))
+    if 'Campfire.md' in sources:
+        instructions += (
+            'Check whether an outdoor fire is safe and allowed first. If unsafe, '
+            'prioritize shelter and rescue. Respect missing equipment. For ignition '
+            'use only methods in the field guides, state prerequisites, and give '
+            'concrete steps from tinder through extinguishing. Do not assume a kit. ')
     if 'Canada_Food_Safety.md' in context:
         instructions += (
             'Distinguish unopened fridge cooling time from room-temperature discard rules. '

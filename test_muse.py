@@ -208,3 +208,77 @@ assert gecko.MODEL.read_bytes() == b'existing'
 """], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=directory,
                                PYTHONPATH=str(Path(__file__).resolve().parent),
                                PYTHONOPTIMIZE='0'), check=True)
+
+    def test_survival_guides(self):
+        import shutil
+        root = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            # Isolate bundled guides from personal notes and optional extracts.
+            base = Path(directory)
+            for module in ('muse_bridge.py', 'muse_search.py'):
+                shutil.copy(root/module, base)
+            shutil.copytree(root/'Library/Survival', base/'Library/Survival')
+            wiki = base/'Extracted/Wikipedia/Example'
+            wiki.mkdir(parents=True)
+            (wiki/'Tent.md').write_text('A lighter tent does not weigh as much.')
+            (wiki/'Fire_extinguisher.md').write_text('Fire equipment.')
+            notes = Path('Extracted/Manuals/Guidance')
+            shutil.copytree(root/notes, base/notes)
+            technical = base/'Library/Civilization/Agriculture/Soils'
+            technical.mkdir(parents=True)
+            (technical/'Soils_p001.md').write_text('Soil science\n---\nEscape if I fall through ice.')
+            subprocess.run([sys.executable, '-B', '-c', """
+from muse_search import field_names, field_guides, search
+from muse_bridge import rewrite
+questions = {
+    'How do I put out a campfire?': 'Campfire',
+    'How do I keep a fire going with wet wood?': 'Campfire',
+    'How do I signal a helicopter?': 'Lost_and_signalling',
+    'How do I use a ferro rod?': 'Fire_without_matches',
+    'Can I make a friction fire with a bow drill?': 'Bow_drill',
+    'How do I escape if I fall through ice?': 'Ice_self_rescue',
+    'How do I stay warm in wet clothes overnight?': 'Cold_exposure',
+    'I am lost hiking in the woods, no cell service. What now?': 'Lost_and_signalling',
+    'How do I signal for rescue?': 'Lost_and_signalling',
+    'How do I tie a bowline?': 'Bowline',
+    'How do I build a shelter with a tarp?': 'Tarp_shelter',
+    'How do I cross a fast river?': 'River_crossing',
+    'How do I treat stream water without boiling?': 'Stream_water',
+    'How do I store food in bear country?': 'Bear_food_storage',
+    'How do I dig a cathole?': 'Outdoor_sanitation',
+    'How do I take a compass bearing?': 'Compass_bearing',
+    'What should I pack for a day hike?': 'Day_hike_kit',
+    'How do I stop severe bleeding?': 'Severe_bleeding',
+    'How do I recognize heat stroke?': 'Heat_illness',
+    'How do I use a fire extinguisher?': 'Extinguisher_use',
+    'How do I get out of a rip current?': 'Rip_current',
+    'What should I do if my canoe capsizes?': 'Capsize',
+    'How do I use a personal locator beacon?': 'Personal_locator_beacon',
+    'What should I do if I meet a grizzly bear?': 'Bear_encounter',
+    'How do we set up an emergency toilet if the sewer is down?': 'Emergency_toilet',
+    'What if my house is on fire?': 'Home_fire_escape',
+    'What if a fire starts in my house?': 'Home_fire_escape',
+}
+assert {stem+'.md' for stem in questions.values()} == field_names
+for question, stem in questions.items():
+    sources = []
+    context = search(question, automatic=True, sources=sources)
+    assert stem+'.md' in sources and len(context) <= 6100, (question, sources)
+    assert 'Soils_p001.md' not in sources
+
+question = 'How do I make a fire? I do not have matches or a lighter'
+request = {'messages':[{'role':'user','content':question}]}
+sources = []
+assert rewrite(request, sources)
+assert sources == ['Campfire.md', 'Fire_without_matches.md', 'Bow_drill.md'], sources
+for phrase in ('fire bans', 'Ferrocerium rod', 'bowstring', 'completely cold'):
+    assert phrase in request['messages'][0]['content'], phrase
+for place in ['in my tent', 'during a fire ban', 'indoors']:
+    assert field_guides('Can I light a fire ' + place + '?') == ['Campfire.md']
+for question in ['How does groundwater pumping affect water in a river?',
+                 'What if a wildfire is nearby?', 'Which tent is lighter?']:
+    assert not field_guides(question), question
+context = search('I fell through the ice. My generator is running in the garage.', True)
+assert all(name in context for name in ['Ice_self_rescue.md','Cold_exposure.md','Generator_CO.md'])
+"""], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=str(wiki.parent),
+                               PYTHONOPTIMIZE='0'), check=True)
