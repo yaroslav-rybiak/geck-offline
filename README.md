@@ -4,183 +4,93 @@
 
 *Survive. Sustain. Rebuild.*
 
-What knowledge would you want on your laptop if the internet went down for a month?
+G.E.C.K.O. is a terminal assistant for emergencies, self-reliance and community recovery. **Qwen3-4B ships with G.E.C.K.O.** The clone also includes the Apple Silicon inference server and a searchable reference library. After cloning, you can disconnect from the internet before the first launch.
 
-G.E.C.K.O. is an offline reference library and AI assistant for emergencies, self-reliance and community recovery. Search the documents directly from a terminal or ask a local language model in AnythingLLM. Once you have the files and software you need, both work offline.
+## Start on an Apple Silicon Mac
 
-[Try a search](#try-it-without-a-model) · [Download more guides](#expand-the-library-before-going-offline) · [Set up local chat](#connect-local-chat)
-
-## From the first hour to long-term recovery
-
-| Goal | Questions to explore | Where to look |
-|---|---|---|
-| **Survive** | A flood has reached the breaker panel. How do we get out safely? | Emergency summaries, Canadian Red Cross and FEMA manuals |
-| **Sustain** | An ice storm has cut heat, water and cell service in Alberta. How do we keep four people warm and food safe? | Alberta outage guides, Health Canada and household checklists |
-| **Rebuild** | A displaced community needs a temporary settlement. How should we plan water supply, sanitation and shelter? | Sphere Handbook and practical sanitation guides |
-
-The chat bridge searches across collections, sends relevant passages to your model and lists the local files so you can check the answer. For the full range of examples, download the optional guides and manuals before going offline.
-
-**Check critical advice against the original sources.** The model can make mistakes, misapply a citation or take minutes to respond. In immediate danger, seek emergency help without waiting for a generated answer.
-
-## What's in the library
-
-A fresh clone includes **81 Wikipedia articles and seven emergency summaries**. The optional downloads add full manuals and practical guides. The tested installation indexed **2,358 Markdown files** including 1,551 Civilization pages. That count includes individual PDF pages and can change as publishers update their material.
-
-| Collection | Coverage | Installation |
-|---|---|---|
-| [Wikipedia](Extracted/Wikipedia) | Background on disasters, water, energy, health and other [topics](topics.txt) | Included |
-| [Manuals](Extracted/Manuals/README.md) | First aid, CPR, disaster preparedness and immediate hazards | Seven summaries included. Canadian Red Cross and FEMA PDFs optional |
-| Practical | Food safety, home canning, sanitation, hygiene, communications and outages | Guide download |
-| Regional | Alberta evacuation, wildfire and power outage guidance, Canadian winter storms | Guide download |
-| Medical | Extreme cold, wildfire smoke, refrigerated medicines and accessibility | Guide download |
-| Reference | Canadian household and vehicle emergency checklists | Guide download |
-| Humanitarian | Sphere Handbook (2018) on community water, sanitation, shelter, nutrition and health | Guide download |
-| Civilization | Agriculture, water, construction, energy, manufacturing, materials, environment, health, population, economics and education | [Civilization installer](#civilization-references) |
-
-## Try it without a model
-
-Use Python 3.9+ with SQLite FTS5 and a POSIX shell. Terminal search and the chat bridge use the Python standard library. If you already have a local copy, start in the repository root and skip the clone step.
+Allow about 8 GB of free disk space for Git, the working copy and the assembled model. Use Git and Python 3.9+ with SQLite FTS5, available with Apple's Command Line Tools. No Python packages, separate model downloads or accounts are needed for chat.
 
 ```sh
 git clone https://github.com/yaroslav-rybiak/geck-offline.git
 cd geck-offline
+./Start-GECKO.command
 ```
 
-```sh
-python3 -m unittest
-python3 muse_search.py 'What is an aftershock?'
+At `You>`, try **What is an aftershock?** Use `/paste` for longer questions, finish with `/end` on its own line, clear history with `/new` and quit with `/exit`. You can also double-click `Start-GECKO.command` in Finder.
+
+The first launch joins 50 local parts into a 2.50 GB GGUF and verifies its SHA-256 before installing it. Later launches reuse the file. Run `./Start-GECKO.command --check` to prepare the model and check the library without starting chat. On other platforms a compatible local llama-server is required. Set `LLAMA_SERVER` to its executable path to override the default.
+
+## Use another local model
+
+The terminal launcher uses the bundled Qwen3-4B by default. You can use any local LLM served through an OpenAI-compatible chat completions API with G.E.C.K.O.’s retrieval bridge.
+
+**Muse Glimmer 1.5 30B gave us the best results so far** in our local tests. We tested the Mix-12G GGUF, which weighs about 12 GB. Muse is available separately.
+
+To use your own model, close the terminal launcher, serve the model at `http://127.0.0.1:8001/v1`, then run `python3 muse_bridge.py` in a second terminal. Point your chat client at `http://127.0.0.1:8002/v1` and select the model name your server exposes. The bridge searches the same offline library and adds relevant excerpts to each request.
+
+## Included library
+
+The default library contains 1,641 Markdown files. SQLite FTS5 rebuilds its in-memory index at startup. The terminal shows which files were retrieved. Search directly with `python3 muse_search.py 'How does effective rainfall affect irrigation demand?'`.
+
+| Collection | Files | Coverage |
+|---|---:|---|
+| [Wikipedia](Extracted/Wikipedia) | 81 | Background science, disasters, energy and health |
+| [Manuals](Extracted/Manuals) | 44 | Eight guidance summaries and 36 [FEMA pages](Library/Manuals/FEMA) |
+| [Practical](Library/Practical) | 7 | Food, hygiene, water shortages, communications, travel and outages |
+| [Regional](Library/Regional) | 5 | Alberta hazards and Canadian winter storms |
+| [Medical](Library/Medical) | 4 | Extreme cold, smoke, refrigerated medicines and accessibility |
+| [Reference](Library/Reference) | 2 | Household and vehicle emergency kits |
+| [Civilization](Library/Civilization) | 1,498 | Agriculture, groundwater, construction, energy budgeting, manufacturing, materials, environmental recovery, public health, demographics, economics and education |
+
+**Check critical advice against the original source.** A retrieved file can be irrelevant, and the model can misquote or contradict it. Text extracts can lose diagrams, table alignment, equations and warnings. Page numbers refer to the PDF viewer. Older engineering references provide historical context. Check current local requirements. In an emergency, contact local emergency services when possible.
+
+### Civilization books and technical references
+
+The clone includes 1,497 searchable Markdown page extracts from 11 publications and one original planning worksheet. Follow the links to browse the included text. Each extracted page identifies the source PDF and page number. The original PDFs are optional downloads.
+
+| Publication | Edition or year | Files |
+|---|---|---:|
+| [USDA NRCS · Irrigation Guide](Library/Civilization/Agriculture/NRCS_Irrigation) | NEH 652, 1997 | 104 |
+| [SARE · Building Soils for Better Crops](Library/Civilization/Agriculture/SARE_Soils) | 4th ed., 2021 | 359 |
+| USDA · Wood Handbook ([Construction](Library/Civilization/Construction/USDA_Wood) and [Materials Science](Library/Civilization/Materials_Science/USDA_Wood)) | FPL-GTR-282, 2021 | 184 |
+| [USGS · Sustainability of Ground-Water Resources](Library/Civilization/Water_Engineering/USGS_Groundwater) | Circular 1186, 1999 | 73 |
+| [EPA · Protect Your Private Well](Library/Civilization/Public_Health/EPA_Well) | Posted 2018 | 1 |
+| [EPA · Protective Action Guides and Planning Guidance for Radiological Incidents](Library/Civilization/Environmental_Recovery/EPA_PAG) | 2017 | 87 |
+| [OpenStax · Anatomy and Physiology](Library/Civilization/Public_Health/OpenStax_Anatomy) | 2nd ed., 2022 | 109 |
+| [OpenStax · Additive Manufacturing Essentials](Library/Civilization/Manufacturing/OpenStax_Additive) | 2025 | 155 |
+| [OpenStax · Introductory Statistics](Library/Civilization/Education/OpenStax_Introductory) | 2nd ed., 2023 | 153 |
+| [OpenStax · Principles of Economics](Library/Civilization/Economics/OpenStax_Principles) | 3rd ed., 2022 | 191 |
+| [OpenStax · Introduction to Sociology](Library/Civilization/Demographics/OpenStax_Introduction) | 3rd ed., 2021 | 81 |
+| [G.E.C.K.O. · Electricity Planning Worksheet](Library/Civilization/Energy/Planning/Electricity_Budget.md) | 2026 | 1 |
+| **Total** | | **1,498** |
+
+## Expand the library
+
+1. Create `Extracted/Manuals/Personal/` and save a UTF-8 Markdown file there with a unique filename such as `Town_Water_Map.md`. Files in this folder stay outside Git.
+2. Put the source, date and page number above a line containing only `---`. Write the searchable text below it. Plain Markdown without this header also works.
+3. Restart G.E.C.K.O. and search for a distinctive phrase. Check the source path in the answer.
+
+For example, save this fictional note and run `python3 muse_search.py 'Alder Creek inventory'`.
+
+```text
+Example field notebook · 2026 · page 4
+---
+The Alder Creek inventory lists two hand pumps in the tool shed.
 ```
 
-The results show filenames and excerpts. No model, embeddings or ZIM archive are required for terminal search.
-
-## Expand the library before going offline
-
-### Practical guides and the Sphere Handbook
-
-With internet access and `curl` installed, run these commands to download the [20 listed sources](Extracted/sources.json) and extract searchable text.
+For PDFs, follow the [manual extraction instructions](Extracted/Manuals/README.md). To add selected original technical publications for private study, review the [edition and rights manifest](Extracted/civilization.json). The following optional commands fetch a single publication and generate page files.
 
 ```sh
 python3 -m venv .manual-env
-.manual-env/bin/python -m pip install PyMuPDF==1.26.5 beautifulsoup4
-python3 Extracted/download.py
-.manual-env/bin/python Extracted/extract_guides.py
+.manual-env/bin/python -m pip install PyMuPDF==1.26.5
+.manual-env/bin/python Extracted/civilization.py NRCS_Irrigation
 ```
 
-The downloader skips existing files. The extractor reads the saved originals and regenerates local Markdown. It skips Sphere front matter, very short pages, contents pages and the back index. Keep the originals for diagrams, tables and warnings that may be lost during extraction.
-
-Try a household question and a community planning question. The search treats Sphere standards separately from household guidance.
-
-```sh
-python3 muse_search.py 'How do we stay warm during an Alberta ice storm with no heat and a camping stove?'
-python3 muse_search.py 'What does the Sphere Handbook say about water supply in a settlement?'
-```
-
-### Canadian Red Cross and FEMA manuals
-
-Follow the [manual download and extraction instructions](Extracted/Manuals/README.md). These two PDFs are separate from the guide download. If you already created the environment above, reuse it for the manual extractor.
-
-Restart the bridge after adding or changing files. The index is rebuilt locally in memory at startup. No workspace uploads are needed.
-
-### Civilization references
-
-The [Civilization manifest](Extracted/civilization.json) lists 13 PDF editions, SHA-256 hashes, selected PDF page ranges and rights notes. The complete installation takes about 770 MiB locally. Use these downloads for private, noncommercial study and check the terms for each source before other uses. The PDFs and generated Markdown stay outside Git.
-
-With the Python environment from the guide installation, run the following from the project root. The first command installs all 13 publications. To choose a subset, append publication IDs such as `Sandia_Microgrid NRCS_Irrigation` to that command.
-
-```sh
-.manual-env/bin/python Extracted/civilization.py
-python3 muse_search.py 'How do effective rainfall and irrigation efficiency affect a crop water budget?'
-python3 muse_search.py 'Plan groundwater, sanitation, seed storage and microgrid loads for a settlement'
-```
-
-For a standalone install, first run `python3 -m venv .manual-env` and `.manual-env/bin/python -m pip install PyMuPDF==1.26.5`. Rebuild extracts from existing PDFs with `.manual-env/bin/python Extracted/civilization.py --offline` and the same IDs if you selected a subset. Rebuilding replaces generated pages. Keep personal annotations elsewhere. A checksum mismatch stops installation without replacing the original. Review changed editions, terms, page ranges and layout before updating any pin. Restart the bridge to pick up changes.
-
-| Subject | Selected material |
-|---|---|
-| Agriculture | USDA irrigation design and water needs, SARE soil management, Utah State seed storage |
-| Water engineering and public health | USGS groundwater budgets, EPA private wells, OpenStax immunity, nutrition and fluid balance |
-| Energy and environmental recovery | Sandia microgrid design and US EPA radiological incident planning |
-| Construction and materials science | USDA Wood Handbook chapters on structures, fasteners, moisture, degradation and strength |
-| Manufacturing | OpenStax additive manufacturing processes, materials and equipment requirements |
-| Demographics, education and economics | OpenStax sociology, statistics, production, scarcity and trade |
-
-Page headers include attribution, edition, publisher URL and a relative link to the original. Use PDF viewer page numbers. Text extraction preserves many row boundaries and includes checked transcriptions of the NRCS water equations on PDF pages 75–76. Complex tables, figures, superscripts, equations, multi-column text and warnings can still lose information. Verify them on the original page and adjacent pages. The 1990s engineering references provide historical background. Check applicable current standards and local conditions before acting. US planning guidance does not establish that a site is safe.
-
-[OpenStax licensing](https://help.openstax.org/s/article/Openstax-textbook-licensing-and-customization) and the downloaded copyright pages identify noncommercial share-alike terms for these editions. The [remaining OpenStax candidates](Extracted/openstax_candidates.json) record publisher metadata and available PDF links for future review. They are excluded from installation. Broad science and math texts require more equation and diagram checks, and the microbiology text is outside this selection. SARE permits [attributed noncommercial educational use](https://www.sare.org/about/sare-outreach/publishing-with-sare-outreach/recommended-attribution-format/). No general redistribution permission is assumed for other publications.
-
-## Use a separate library
-
-The macOS launcher sets `MUSE_LIBRARY` to the project's `Extracted` directory. That directory and its Wikipedia folder both select all installed collections. To isolate a different library, set the variable in the terminal used to start the bridge manually.
-
-```sh
-export MUSE_LIBRARY="/path/to/Extracted/Wikipedia"
-python3 muse_search.py 'What is an aftershock?'
-```
-
-- Use UTF-8 Markdown with exactly one category directory below the library root, such as `General/Aftershock.md`. Choose unique filenames because citations omit directories.
-- The indexer skips everything through the first standalone `---` line as attribution metadata. Omit the divider for plain text articles. Keep source, revision and license information with each article.
-- To expand the library, supply your own exports. This version does not read ZIM archives or download articles. Use a curated subset that fits in memory.
-- Restart the bridge after changing files. The index is rebuilt in memory at startup.
-
-## Connect local chat
-
-The tested macOS setup uses Muse Glimmer. The launcher, Python scripts and settings still use the Muse name. To run G.E.C.K.O. with another compatible GGUF model, follow the [manual setup](#manual-setup-and-anythingllm-settings).
-
-### macOS launcher for the tested setup
-
-[Start-Muse-Offline.command](Start-Muse-Offline.command) expects Ollama with its bundled `llama-server`, the `ollama` CLI and AnythingLLM in the standard macOS installation locations. Place `Muse-Glimmer-1.5-30B-abliterated-Mix-12G.gguf` in the project root. The launcher also needs `nomic-embed-text-v1.5.Q4_K_M.gguf` there unless Ollama already has `nomic-embed-local`.
-
-```sh
-./Start-Muse-Offline.command --check
-./Start-Muse-Offline.command
-```
-
-The first command checks the main prerequisites and prints library counts. The second starts the model and bridge and opens AnythingLLM. It stops a running Ollama model named `muse-12g` to free memory. Keep the terminal open and continue with step 3 below. Press Ctrl-C to stop the bridge and model.
-
-### Manual setup and AnythingLLM settings
-
-You need a compatible GGUF chat model, a local llama-server executable and a chat client such as AnythingLLM. Obtain the software and model separately under their respective licenses.
-
-1. Start the model in one terminal. Set `LLAMA_SERVER` to the executable path if it is outside your PATH.
-
-   ```sh
-   ./start-model.sh "/path/to/chat-model.gguf"
-   ```
-
-   The launcher requests a 16,384-token context and one slot. Adjust these options for the model and available memory.
-
-2. In another terminal, set `MUSE_LIBRARY` if needed and start the bridge.
-
-   ```sh
-   python3 muse_bridge.py
-   ```
-
-3. In AnythingLLM, record your existing provider settings before changing them. Select Generic OpenAI, enter `http://127.0.0.1:8002/v1` as the base URL, use model `muse-fast` and set the context to 16384. The bridge does not require a secret. Use a placeholder if the client requires a key. Leave your embedding configuration unchanged.
-
-4. Send a text message in chat mode. Put each question on its own line.
-
-   ```text
-   What is an amateur radio station?
-   What is an uninterruptible power supply?
-   ```
-
-5. Look for `Library search` in the bridge terminal. Check citations against the files. The bridge asks the model to cite supported claims inline with `[filename.md]`. It appends **Local sources retrieved** to ordinary text answers when it supplied excerpts. This lists all files sent to the model, including ones it may have ignored. The bridge flags unrecognized bracketed filenames and common underscore tags. It cannot verify whether a cited passage actually supports a claim. AnythingLLM source cards reflect its own retrieval.
-
-   Copy a source path into Finder with Shift+Command+G. Manuals use PDF viewer page numbers. Citations contain absolute filesystem paths, so review them before sharing transcripts.
-
-Press Ctrl-C in each terminal to stop. Restore the client's previous provider settings to use it independently of the bridge.
-
-## How retrieval works
-
-The bridge forwards model listing and chat completion requests to `127.0.0.1:8001`. For the latest user text, SQLite FTS5 ranks passages with BM25. A small offline vocabulary in `muse_search.py` expands everyday phrases such as “clean water” and “lost power”. Search boosts matching article titles and passages covering multiple concepts, and limits expanded results to three passages per article. For Wikipedia exports it skips end matter beginning at See also, References or External links. Phrases outside the vocabulary still use keyword search. The emergency path takes turns across clauses and question lines within roughly 6,100 characters. A separate planning path matches subjects across the entire request, ranks technical excerpts within each subject and mixes in relevant humanitarian material. It takes one passage per group before a second round, caps each book at two pages and allows up to 15,500 characters for three or more groups. Long client histories reduce this allowance. Character limits are approximate token safeguards. The in-memory index rebuilds at startup. Both paths use one model call. The model can offer practical advice beyond the excerpts. The bridge asks it to cite filenames only for supported claims and explain important uncertainties.
-
-Automatic search filters weak matches and keeps the client’s system prompt, context and chat history. The bridge has no persistent memory of its own. The model can use only the history and memories the client sends. Use AnythingLLM chat mode and remove any workspace instruction that limits answers to documents if you want broader advice.
-
-The optional `wiki:` prefix relaxes the match filter and replaces recognized AnythingLLM retrieval context with local excerpts. The model can still use its own knowledge. With no matching passages, the bridge forwards the original request unchanged.
+Use `--offline` with the same IDs to rebuild from local PDFs. Generated pages with matching filenames take precedence over bundled extracts. Keep personal notes separate from regenerated files. To search a separate library exclusively, set `MUSE_LIBRARY` to a directory containing one subfolder per topic with Markdown files inside.
 
 ## Check a resource budget
 
-Send a single message beginning with `calc:` followed by JSON in the bridge. It returns the calculation directly in streaming or ordinary chat mode without invoking the model. The same object works on the command line without the prefix.
+Send a single message beginning with `calc:` followed by JSON at the chat prompt. It returns the calculation directly in streaming or ordinary chat mode without invoking the model. The same object works on the command line without the prefix.
 
 ```sh
 echo '{"values":{"people":250,"domestic_l_person_day":20,"area_ha":51,"crop_mm_day":1,"effective_rain_mm_day":0,"efficiency":1,"supply_l_day":18750}}' | python3 resources.py
@@ -207,12 +117,8 @@ The projection uses constant annual rates for up to 200 years. It omits age stru
 
 ## Privacy and scope
 
-Both listeners use loopback and have no authentication. Keep them private. Every client using the bridge can query the same library across workspaces. Only include files you intend to share with those clients. The bridge logs matching filenames. Review the chat client's own storage, network and embedding settings before relying on offline operation.
+Terminal chat starts one unauthenticated loopback listener on port 8001. The optional API bridge also listens on port 8002 and exposes the same library to all local clients. Keep these ports private. The terminal chat does not save transcripts, but terminal scrollback may retain messages and source paths.
 
-No model weights, ZIM archives, chat databases or personal settings are distributed here. The Git ignore rules allow only the reviewed project files. Update the allowlist deliberately when adding source files.
+## Licensing
 
-## Sources and licensing
-
-The Markdown articles are adapted from English Wikipedia by Wikipedia contributors and distributed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) unless otherwise noted. Each file identifies the original article, revision, license and conversion changes. Images and navigation were omitted. Some captions refer to missing diagrams. The [manifest](Extracted/Wikipedia/manifest.json) records source revisions, file sizes and SHA-256 hashes.
-
-The [guide manifest](Extracted/sources.json) and [manual instructions](Extracted/Manuals/README.md) link to publisher copies. Downloaded publications and their extracted text remain local and subject to their original terms. The Sphere Handbook, fourth edition, is © Sphere Association, 2018. Check the copyright page before sharing copies.
+The [MIT license](LICENSE) covers project code. **The complete bundle includes material restricted to noncommercial educational use.** Read [third-party notices](NOTICES.md) before redistributing. Publisher URLs in the files are for verification and are never fetched during chat.

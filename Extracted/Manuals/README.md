@@ -7,7 +7,7 @@ Page suffixes use 1-based PDF viewer numbers. Use the original PDFs to verify di
 
 ## Install the optional PDFs
 
-The repository includes seven guidance summaries with source URLs. To add the full manuals, download the editions linked above into this directory as `Canadian_Red_Cross.pdf` and `FEMA.pdf`. From the repository root, run the following once before going offline.
+The repository includes eight guidance summaries and the [FEMA text](../../Library/Manuals/FEMA). To add the full manuals, download the editions linked above into this directory as `Canadian_Red_Cross.pdf` and `FEMA.pdf`. From the repository root, run the following once before going offline.
 
 ```sh
 python3 -m venv .manual-env
@@ -15,7 +15,7 @@ python3 -m venv .manual-env
 .manual-env/bin/python Extracted/Manuals/extract.py
 ```
 
-This regenerates the page files for each PDF in this folder. The linked editions have 260 and 36 pages respectively. Restart the bridge after extraction. The original PDFs and generated pages stay local.
+This regenerates the page files for each PDF in this folder. The linked editions have 260 and 36 pages respectively. Restart G.E.C.K.O. after extraction. The original PDFs and generated pages stay local.
 
 ## Flash flood and generator test
 

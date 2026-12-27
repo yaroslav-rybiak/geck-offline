@@ -6,10 +6,17 @@ db.execute("create virtual table passages using fts5(file,body,tokenize='porter 
 library = Path(os.environ.get('MUSE_LIBRARY', root/'Extracted/Wikipedia')).expanduser()
 if library.resolve() == (root/'Extracted').resolve():
     library = root/'Extracted/Wikipedia'
+def installed(category, pattern='*/*.md'):
+    local = list((root/'Extracted'/category).glob(pattern))
+    names = {p.name for p in local}
+    bundled = (root/'Library'/category).glob(pattern)
+    return sorted(local + [p for p in bundled if p.name not in names])
+
+
 files = sorted(library.glob('*/*.md'))
 manuals = []
 if library.resolve() == (root/'Extracted/Wikipedia').resolve():
-    manuals = sorted((root/'Extracted/Manuals').glob('*/*.md'))
+    manuals = installed('Manuals')
 manual_names = {path.name for path in manuals}
 files.extend(manuals)
 for file in files:
@@ -41,15 +48,17 @@ for file in files:
             chunk+=para+'\n\n'
     if chunk.strip(): db.execute('insert into passages values (?,?)',(file.name,chunk.strip()))
 
-collections = ('Practical', 'Regional', 'Medical', 'Reference', 'Humanitarian')
+collections = ('Practical', 'Regional', 'Medical', 'Reference', 'Community')
 guides = []
 if library.resolve() == (root/'Extracted/Wikipedia').resolve():
     for category in collections:
-        guides.extend(sorted((root/'Extracted'/category).glob('*/*.md')))
+        guides.extend(installed(category))
 files.extend(guides)
+community = {p.name for p in guides if p.parent.parent.name == 'Community'}
+db.create_function('community_guide', 1, community.__contains__)
 civilization = []
 if library.resolve() == (root/'Extracted/Wikipedia').resolve():
-    civilization = sorted((root/'Extracted/Civilization').glob('*/*/*.md'))
+    civilization = installed('Civilization', '*/*/*.md')
 files.extend(civilization)
 db.execute("create virtual table technical using fts5(subject UNINDEXED,file UNINDEXED,body,tokenize='porter unicode61')")
 editions = {}
@@ -120,10 +129,10 @@ def guide_matches(prompt, fallback=True):
     if not guides:
         return
     words = list(dict.fromkeys(w for w in re.findall('[a-z]+',prompt.lower()) if len(w)>3 and w not in stop))[:40]
-    if re.search(r'\bsphere (?:handbook|standards?|water|shelter)\b|humanitarian|refugee|displaced|settlement|community shelter|emergency camp',prompt,re.I):
-        terms = [w for w in words if w not in ('sphere','handbook','humanitarian','standards')]
+    if re.search(r'humanitarian|refugee|displaced|settlement|community shelter|emergency camp',prompt,re.I):
+        terms = [w for w in words if w not in ('handbook','humanitarian','standards')]
         query = ' OR '.join(f'"{w}"' for w in (terms or ['humanitarian']))
-        yield from db.execute("select file,body from guides where guides match ? and file glob 'Sphere_*' order by bm25(guides,0,1) limit 3",(query,))
+        yield from db.execute("select file,body from guides where guides match ? and community_guide(file) order by bm25(guides,0,1) limit 3",(query,))
     selected = set()
     for pattern,stem,focus in guide_topics:
         if re.search(pattern,prompt,re.I):
@@ -149,7 +158,7 @@ def guide_matches(prompt, fallback=True):
     # terms in a single excerpt for automatic inclusion.
     if fallback and not selected and len(words)>=2:
         query = ' OR '.join(f'"{w}"' for w in words)
-        for file,body in db.execute("select file,body from guides where guides match ? and file not glob 'Sphere_*' order by bm25(guides,0,1) limit 20",(query,)):
+        for file,body in db.execute("select file,body from guides where guides match ? and not community_guide(file) order by bm25(guides,0,1) limit 20",(query,)):
             matches = set(words).intersection(re.findall('[a-z]+',body.lower()))
             if file not in selected and len(matches)>=min(4,len(words)):
                 yield file,body
@@ -307,12 +316,12 @@ def plan(prompt, sources, budget):
             r'\b(?:drinking water|water supply|safe water|power failure|emergency)\b', prompt, re.I)
             and not re.search(r'groundwater|aquifer|septic|microgrid', prompt, re.I)):
         return ''
-    if re.search(r'\b(?:humanitarian|sphere|settlement|sanitation|refugee|displaced)\b', prompt, re.I):
+    if re.search(r'\b(?:humanitarian|settlement|sanitation|refugee|displaced)\b', prompt, re.I):
         focus = ' '.join(w for w in re.findall('[a-z]+',prompt.lower()) if w in
                          {'sanitation','water','settlement','shelter','waste','health','hygiene','latrines','food'})
         if 'sanitation' in focus or 'latrines' in focus:
             focus = 'excreta contamination groundwater sanitation toilets'
-        rows = list(guide_matches('Sphere handbook ' + focus))
+        rows = list(guide_matches('humanitarian ' + focus))
         if rows:
             groups.insert(1, rows)
     limit = min(budget, 15500 if len(groups) >= 3 else 6100)
@@ -336,8 +345,16 @@ def plan(prompt, sources, budget):
     return '\n\n'.join(output)
 
 
+def suspected_leg_fracture(prompt):
+    return bool(re.search(
+        r'\b(?:broken|broke|fractured?|snapped)\s+(?:(?:my|his|her|their|a|the|left|right|lower|upper)\s+){0,3}(?:leg|shin|femur|tibia|fibula)\b|'
+        r'\b(?:leg|shin|femur|tibia|fibula)\b[^.!?;\n]{0,32}\b(?:broken|fractur\w*|snapped)\b',
+        prompt, re.I))
+
+
 def search(prompt, automatic=False, sources=None, budget=15500):
-    context = plan(prompt, sources, budget)
+    fracture = suspected_leg_fracture(prompt)
+    context = '' if fracture else plan(prompt, sources, budget)
     if context:
         return context
     # Give each distinct problem a turn before filling the budget with
@@ -361,7 +378,7 @@ def search(prompt, automatic=False, sources=None, budget=15500):
             break
     found={}
     # Reserve brief safety exceptions before longer general passages.
-    notes = []
+    notes = ['Broken_Leg_First_Aid.md'] if fracture else []
     flooding = re.search(r'\b(?:flood\w*|rising water|water is rising|water in (?:the |my )?basement)\b', prompt, re.I)
     if re.search(r'\b(?:generators?|carbon monoxide|co alarm|co detector)\b', prompt, re.I):
         notes.append('Generator_CO.md')
@@ -410,6 +427,21 @@ def search(prompt, automatic=False, sources=None, budget=15500):
         for rows in lists:
             if len(rows)<=i: continue
             file,body=rows[i]
+            if file == "Broken_Leg_First_Aid.md" and not fracture:
+                continue
+            if fracture and file == 'FEMA_p011.md':
+                # Generic walk-out directions presume mobility. Retain the
+                # aftershock and trapped-person paragraphs with their citation.
+                body = body.partition('Expect aftershocks')[2]
+                if not body:
+                    continue
+                body = 'Expect aftershocks' + body.split('• If you are in an area')[0]
+            if fracture and file in manual_names:
+                # Keep the EMS criteria. Generic joint-injury care can conflict
+                # with first aid for a suspected leg fracture.
+                body = re.split(r'Treat the injury using the RICE method', body, flags=re.I)[0].strip()
+                if not body or re.search(r'\bElevate\s*[—–-]', body, re.I):
+                    continue
             # When targeted safety notes are available, avoid padding the
             # answer with articles matching only incidental words in the body.
             if automatic and file.startswith('Flood_') and file in manual_names and not flooding:

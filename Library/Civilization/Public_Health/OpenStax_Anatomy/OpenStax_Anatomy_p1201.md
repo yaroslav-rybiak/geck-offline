@@ -1,0 +1,34 @@
+OpenStax · Anatomy and Physiology 2e · published 2022-04-20 · PDF page 1201
+https://assets.openstax.org/oscms-prodcms/media/documents/anatomy-and-physiology-2e_-_WEB.pdf
+© Rice University · CC BY-NC-SA 4.0 · https://creativecommons.org/licenses/by-nc-sa/4.0/ · Access for free at openstax.org. Adapted PDF text, images omitted.
+---
+INTRODUCTION
+CHAPTER 26
+Fluid, Electrolyte, and Acid-Base Balance
+Chapter Objectives
+After studying this chapter, you will be able to:
+• Identify the body’s main fluid compartments
+• Define plasma osmolality and identify two ways in which plasma osmolality is maintained
+• Identify the six ions most important to the function of the body
+• Define buffer and discuss the role of buffers in the body
+• Explain why bicarbonate must be conserved rather than reabsorbed in the kidney
+• Identify the normal range of blood pH and name the conditions where one has a blood pH that is
+either too high or too low
+Homeostasis, or the maintenance of constant conditions in the body, is a fundamental property of
+all living things. In the human body, the substances that participate in chemical reactions must remain within
+narrows ranges of concentration. Too much or too little of a single substance can disrupt your bodily functions.
+Because metabolism relies on reactions that are all interconnected, any disruption might affect multiple organs or
+even organ systems. Water is the most ubiquitous substance in the chemical reactions of life. The interactions of
+various aqueous solutions—solutions in which water is the solvent—are continuously monitored and adjusted by a
+large suite of interconnected feedback systems in your body. Understanding the ways in which the body maintains
+these critical balances is key to understanding good health.
+26.1 Body Fluids and Fluid Compartments
+LEARNING OBJECTIVES
+By the end of this section, you will be able to:
+• Explain the importance of water in the body
+• Contrast the composition of the intracellular fluid with that of the extracellular fluid
+• Explain the importance of protein channels in the movement of solutes
+• Identify the causes and symptoms of edema
+FIGURE 26.1 Venus Williams Perspiring on the Tennis Court The body has critically important mechanisms for balancing the intake
+and output of bodily fluids. An athlete must continuously replace the water and electrolytes lost in sweat. (credit: “Edwin
+Martinez1”/Wikimedia Commons)

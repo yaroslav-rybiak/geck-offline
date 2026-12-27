@@ -52,7 +52,7 @@ assert len(context) <= 6100
 incident = {'messages':[{'role':'user','content':scenario}]}
 assert rewrite(incident)
 instructions = incident['messages'][0]['content']
-assert 'Do not recommend rationing drinking water' in instructions
+assert 'Ask others to bring safe water' in instructions
 assert 'Call from a safe distance' in instructions
 assert 'omit generic instructions to drop' in instructions
 assert 'never with the chat' in instructions
@@ -109,9 +109,14 @@ for prompt in ['Hello, how are you?', 'Beacon?', 'wiki: zzyyxx']:
             shutil.copytree(root/notes, Path(directory)/notes)
             wiki = Path(directory)/'Extracted/Wikipedia/Example'
             wiki.mkdir(parents=True)
+            (Path(directory)/notes/'General.md').write_text(
+                'Broken leg fracture. Call for help. Treat the injury using the RICE method: Elevate — generic')
             (wiki/'Solar_panel.md').write_text('Breaker panel and power.')
             subprocess.run([sys.executable, '-B', '-c', """
 from muse_bridge import rewrite, search, source_footer
+leg = search('I broke my left leg during an earthquake. What can I do?', True)
+assert 'Broken_Leg_First_Aid.md' in leg and 'Do not lift it' in leg
+assert 'RICE' not in leg and 'Elevate' not in leg and 'Call for help' in leg, leg
 scenario = "A flash flood knocked out our power. Water is rising in the basement around the breaker panel. We have a dry exit to higher ground. Our generator is running in the attached garage with the door open and my daughter feels dizzy. Can I shut off the breaker first? Is the tap water safe to drink?"
 sources = []
 context = search(scenario, automatic=True, sources=sources)
@@ -142,11 +147,11 @@ assert 'Flood_Electrical.md' in search('The basement is flooded. Can I touch the
                 ('Reference', 'Canada_Emergency_Kit', 'Water and food supplies in litres'),
                 ('Medical', 'Canada_Extreme_Cold', 'Hypothermia requires immediate medical help'),
                 ('Practical', 'Canada_Food_Safety', 'Unopened refrigerator and freezer hours.\n\n## After\n\nRoom temperature for two hours.'),
-                ('Humanitarian', 'Sphere_2018_p131', 'Water supply at a humanitarian settlement')]:
+                ('Community', 'Field_Manual_p131', 'Water supply at a humanitarian settlement')]:
                 path = base/folder/name.split('_p131')[0]/(name+'.md')
                 path.parent.mkdir(parents=True)
                 path.write_text('Headersecret\n---\n'+body)
-            (base/'Humanitarian/Sphere_2018.pdf').touch()
+            (base/'Community/Field_Manual.pdf').touch()
             subprocess.run([sys.executable, '-B', '-c', """
 from muse_bridge import search, source_footer, rewrite
 sources = []
@@ -154,10 +159,39 @@ context = search('Ice storm in extreme cold. Camping stove and limited bottled w
 request = {'messages':[{'role':'user','content':'Ice storm in extreme cold. Limited bottled water.'}]}
 assert rewrite(request)
 assert 'Do not recommend rationing drinking water' in request['messages'][0]['content']
-assert len(sources) == 4 and 'Headersecret' not in context and 'Sphere' not in context
+assert len(sources) == 4 and 'Headersecret' not in context and 'Field_Manual' not in context
 sources = []
-assert 'Sphere_2018_p131.md' in search('Sphere water supply in a settlement', True, sources)
+assert 'Field_Manual_p131.md' in search('humanitarian water supply in a settlement', True, sources)
 assert 'PDF page 131' in source_footer(sources)
 food = search('How long is food safe in a refrigerator during a power outage?', True)
 assert 'Unopened refrigerator' in food and 'Room temperature for two hours' in food
 """], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=str(base), PYTHONOPTIMIZE='0'), check=True)
+
+    def test_model_assembly(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run([sys.executable, '-B', '-c', """
+import hashlib
+from pathlib import Path
+import gecko
+gecko.RUNTIME = Path.cwd()
+gecko.MODEL = Path('test.gguf')
+parts = Path('Model')
+parts.mkdir()
+for i in range(50):
+    (parts/f'qwen.{i:03}').write_bytes(bytes([i]))
+try:
+    gecko.prepare_model()
+except ValueError:
+    pass
+else:
+    raise AssertionError('Accepted a bad checksum')
+assert not gecko.MODEL.exists()
+gecko.MODEL_HASH = hashlib.sha256(bytes(range(50))).hexdigest()
+gecko.prepare_model()
+assert gecko.MODEL.read_bytes() == bytes(range(50))
+gecko.MODEL.write_bytes(b'existing')
+gecko.prepare_model()
+assert gecko.MODEL.read_bytes() == b'existing'
+"""], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=directory,
+                               PYTHONPATH=str(Path(__file__).resolve().parent),
+                               PYTHONOPTIMIZE='0'), check=True)

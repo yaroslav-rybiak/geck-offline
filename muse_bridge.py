@@ -2,7 +2,7 @@
 import http.client
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import json, re, time
-from muse_search import search, files, editions
+from muse_search import search, files, editions, suspected_leg_fracture
 
 from pathlib import Path
 
@@ -17,12 +17,14 @@ def source_footer(names):
         target = path
         page = ''
         match = re.fullmatch(r'(.+)_p(\d+)\.md', name)
-        if match and project/'Extracted/Civilization' in path.parents:
+        if match and project/'Library' in path.parents:
+            page = f' · PDF page {int(match[2])}'
+        elif match and project/'Extracted/Civilization' in path.parents:
             pdf = next((project/'Extracted/Civilization').glob(f'*/{match[1]}.pdf'), None)
             if pdf:
                 target = pdf
             page = f' · PDF page {int(match[2])}'
-        elif match and path.parent.parent in (project/'Extracted/Manuals', project/'Extracted/Humanitarian'):
+        elif match and path.parent.parent in (project/'Extracted/Manuals', project/'Extracted/Community'):
             pdf = path.parent.with_suffix('.pdf')
             if pdf.is_file():
                 target = pdf
@@ -127,7 +129,7 @@ def rewrite(data, sources=None):
     instructions = (
         'Answer directly and give practical advice when appropriate. Combine your '
         'training and reasoning with relevant conversation history, supplied memory '
-        'and useful local excerpts. Prefer applicable emergency manuals over Wikipedia for first aid and disaster response. Use regional guidance where applicable. Sphere standards are for humanitarian operations. Keep household advice distinct. Ignore irrelevant excerpts. You can '
+        'and useful local excerpts. Prefer applicable emergency manuals over Wikipedia for first aid and disaster response. Use regional guidance where applicable. Keep household advice distinct. Ignore irrelevant excerpts. You can '
         'answer beyond the excerpts. Explain important uncertainties and assumptions, '
         'especially for safety-critical decisions. After each claim supported by a local excerpt, include its exact [filename.md] inline. Never invent citations. Do not add a bibliography. Cite only '
         'claims the excerpts support. Distinguish your own inferences from sourced '
@@ -176,7 +178,7 @@ def rewrite(data, sources=None):
         instructions += (
             'If a gas leak is suspected, avoid phones and switches near the leak. '
             'Call from a safe distance. ')
-    if re.search(r'\b(?:drink\w*|tap water|safe water|bottled water|water supply|thirsty|dehydration)\b', question, re.I):
+    if not suspected_leg_fracture(question) and re.search(r'\b(?:drink\w*|tap water|safe water|bottled water|water supply|thirsty|dehydration)\b', question, re.I):
         instructions += (
             'Use safe water for drinking and brushing teeth. Do not recommend '
             'rationing drinking water because supplies are low. Reduce nonessential '
@@ -186,13 +188,13 @@ def rewrite(data, sources=None):
         instructions += (
             'Prioritize hydration throughout. Conserve nonessential water only. '
             'Check each source tag against supplied filenames, including the .md extension. ')
-    if re.search(r'\bleg\b', question, re.I):
+    if suspected_leg_fracture(question):
         instructions += (
-            'For a suspected broken leg, avoid moving or raising it unless needed '
-            'for immediate safety. Omit general elevation advice for this injury. '
-            'If surgery is possible, distinguish conserving supplies from whether '
-            'the injured person should eat or drink. Defer food and fluid decisions to emergency '
-            'medical personnel if surgery may be needed. ')
+            'Use short direct steps for someone unable to walk. As soon as safe, call 911 '
+            'or local emergency services and report your location, injury and limited mobility. '
+            'For a suspected fracture, avoid moving or raising the leg. Do not walk. If immediate danger requires '
+            'evacuation, seek assistance. Ask others to bring safe water, but defer eating '
+            'and drinking to medical advice because surgery may be needed. ')
     instructions += '\n'
     content = prefix.rstrip() + '\n' + instructions + context
     if system: system['content']=content

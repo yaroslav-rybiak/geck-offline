@@ -6,7 +6,7 @@ English Wikipedia · General · Supplementary background only. Consult official 
 - Archived revision: https://en.wikipedia.org/wiki/?title=Sanitation&oldid=1385090828
 - Archive: wikipedia_en_top_maxi_2026-12.zim · 38647e1b-dc5f-272c-0603-0876624b059a
 - License: [Creative Commons Attribution-Share Alike 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.en) unless otherwise noted.
-- Changes: Converted HTML to Markdown, omitted images and navigation, simplified links and notation, and expanded merged table cells.
+- Changes: Converted HTML to Markdown, omitted images and navigation, simplified links and notation, and expanded merged table cells. One example and its reference omitted.
 
 ---
 
@@ -44,7 +44,6 @@ There are some variations on the use of the term "sanitation" between countries 
 
 Sanitation includes all four of these technical and non-technical systems: Excreta management systems, wastewater management systems (included here are wastewater treatment plants), solid waste management systems as well as drainage systems for rainwater, also called stormwater drainage. However, many in the WASH sector only include excreta management in their definition of sanitation.
 
-Another example of what is included in sanitation is found in the handbook by Sphere on "Humanitarian Charter and Minimum Standards in Humanitarian Response" which describes minimum standards in four "key response sectors" in humanitarian response situations. One of them is "Water Supply, Sanitation and Hygiene Promotion" (WASH) and it includes the following areas: Hygiene promotion, water supply, excreta management, vector control, solid waste management and WASH in disease outbreaks and healthcare settings.[12]: 91 
 
 Hygiene promotion is seen by many as an integral part of sanitation. The Water Supply and Sanitation Collaborative Council defines sanitation as "The collection, transport, treatment and disposal or reuse of human excreta, domestic wastewater and solid waste, and associated hygiene promotion."[13]
 
@@ -340,7 +339,6 @@ There is a vast number of professions that are involved in the field of sanitati
 9. WHO and UNICEF (2017) [Progress on Drinking Water, Sanitation and Hygiene: 2017 Update and SDG Baselines](<https://washdata.org/reports>) [Archived](<https://web.archive.org/web/20190725020452/https://washdata.org/reports>) 2019-07-25 at the Wayback Machine. Geneva: World Health Organization (WHO) and the United Nations Children's Fund (UNICEF), 2017
 10. ["Urban sanitation facilities vs. rural sanitation facilities"](<https://ourworldindata.org/grapher/urban-sanitation-facilities-vs-rural-sanitation-facilities>). *Our World in Data*. [Archived](<https://web.archive.org/web/20200919224224/https://ourworldindata.org/grapher/urban-sanitation-facilities-vs-rural-sanitation-facilities>) from the original on 19 September 2020. Retrieved 6 March 2020.
 11. ["Sanitation"](<https://www.who.int/topics/sanitation/en/>). *Health topics*. World Health Organization. [Archived](<https://web.archive.org/web/20200606233031/https://www.who.int/topics/sanitation/en/>) from the original on 2020-06-06. Retrieved 2020-10-05.
-12. Sphere Association (2018) [The Sphere Handbook: Humanitarian Charter and Minimum Standards in Humanitarian Response](<https://www.spherestandards.org/handbook/>) [Archived](<https://web.archive.org/web/20190512070558/https://www.spherestandards.org/handbook/>) 2019-05-12 at the Wayback Machine, fourth edition, Geneva, Switzerland, 2018.
 13. Evans, B., van der Voorden, C., Peal, A. (2009). [Public Funding for Sanitation - The many faces of sanitation subsidies](<http://www.susana.org/en/resources/library/details/2010>) [Archived](<https://web.archive.org/web/20171011220914/http://www.susana.org/en/resources/library/details/2010>) 2017-10-11 at the Wayback Machine. Water Supply and Sanitation Collaborative Council (WSSCC), Geneva, Switzerland, p. 35
 14. WELL (1998) [DFID guidance manual on water supply and sanitation programmes](<https://www.lboro.ac.uk/orgs/well/resources/Publications/guidance-manual/chapter-1.pdf>) [Archived](<https://web.archive.org/web/20220120043854/https://www.lboro.ac.uk/orgs/well/resources/Publications/guidance-manual/chapter-1.pdf>) 2022-01-20 at the Wayback Machine WELL Loughborough University UK
 15. PRIA (2019): [Lived Realities of Women Sanitation Workers in India: Insights from a Participatory Research Conducted in Three Cities of India](<https://pria.org/knowledge_resource/1560777260_Occasional%20Paper%204%20(2019)%20(Lived%20Realities%20of%20Women%20Sanitation%20Workers%20i....pdf>) [Archived](<https://web.archive.org/web/20221211030322/https://pria.org/knowledge_resource/1560777260_Occasional%20Paper%204%20%282019%29%20%28Lived%20Realities%20of%20Women%20Sanitation%20Workers%20i....pdf>) 2022-12-11 at the Wayback Machine. Participatory Research in Asia, New Delhi, India

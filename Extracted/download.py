@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parent
 
 def download(item):
     key, url = item
-    path = (root / key).with_suffix('.pdf' if url.endswith('.pdf') else '.html')
+    path = (root / key).with_suffix('.html')
     path.parent.mkdir(exist_ok=True)
     if not path.exists():
         temporary = path.with_suffix('.part')

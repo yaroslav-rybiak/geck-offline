@@ -99,9 +99,9 @@ class PlanningTests(unittest.TestCase):
                 folder.with_suffix('.pdf').touch()
                 for i in range(1,5):
                     (folder/f'{key}_p00{i}.md').write_text(f'2021 edition · PDF page {i}\n---\n'+body)
-            folder = docs/'Humanitarian/Sphere_2018'
+            folder = docs/'Community/Field_Manual'
             folder.mkdir(parents=True)
-            (folder/'Sphere_2018_p030.md').write_text('Sanitation and excreta management')
+            (folder/'Field_Manual_p030.md').write_text('Sanitation and excreta management')
             folder = docs/'Manuals/Guidance'
             folder.mkdir(parents=True)
             (folder/'Generator_CO.md').write_text('Seek fresh air')
