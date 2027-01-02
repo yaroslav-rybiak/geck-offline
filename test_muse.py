@@ -147,6 +147,85 @@ assert 'Flood_Electrical.md' in search('The basement is flooded. Can I touch the
 """], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=str(wiki.parent),
                                PYTHONOPTIMIZE='0'), check=True)
 
+    def test_contextual_emergency_guidance(self):
+        import shutil
+        root = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            for module in ('muse_bridge.py', 'muse_search.py'):
+                shutil.copy(root/module, directory)
+            base = Path(directory)/'Extracted'
+            shutil.copytree(root/'Extracted/Manuals/Guidance', base/'Manuals/Guidance')
+            wiki = base/'Wikipedia/General'
+            wiki.mkdir(parents=True)
+            (wiki/'Earthquake.md').write_text('Earthquake history and aftershock statistics.')
+            (wiki/'Drinking_water.md').write_text('Drinking water and water purification background.')
+            regional = base/'Regional/Alberta'
+            regional.mkdir(parents=True)
+            (regional/'Alberta_Outages.md').write_text(
+                'Outages\n---\nIn extreme cold: Never use camp stoves indoors. '
+                'Head to the lowest level of the building as it will stay warm longer. '
+                'Have extra blankets on hand. To prevent freezing, drain excess water. '
+                'In extreme heat : Drink water often.')
+            fema = base/'Manuals/FEMA'
+            fema.mkdir()
+            (fema/'FEMA_p010.md').write_text(
+                'Page\n---\nIntroduction\nEarthquake\nDrop to your hands and knees. Do not run outside.')
+            (fema/'FEMA_p011.md').write_text(
+                'Earthquake. Walk outside. Expect aftershocks. If trapped, signal for help.')
+            subprocess.run([sys.executable, '-B', '-c', """
+from muse_bridge import rewrite, search
+
+def ask(question, previous=None):
+    messages = []
+    if previous:
+        messages.extend([dict(role='user',content=previous),dict(role='assistant',content='OK')])
+    messages.append(dict(role='user',content=question))
+    names = []
+    assert rewrite(dict(messages=messages), names)
+    text = messages[0]['content']
+    assert messages[-1]['content'] == question
+    assert all('[' + name + ']' in text for name in names)
+    return text
+
+cold = 'The power is out. How do I stay warm?'
+injury = 'An earthquake hit Calgary. My leg is broken.'
+text = ask(injury + ' ' + cold + ' I am running out of bottled water. Can I drink melted snow?')
+for phrase in ('Broken_Leg_First_Aid.md', 'CDC_Earthquake_Mobility.md', 'within reach',
+               'Ask others to bring safe water', 'assisted evacuation', 'blankets', 'camp stoves',
+               'gas stove or oven', 'even with ventilation'):
+    assert phrase in text, phrase
+for phrase in ('lowest level', 'drain excess', 'Drink water often', 'Prioritize hydration',
+               'hands and knees', 'Walk outside', 'Snow_Drinking_Water.md', 'Red_Cross_Water_Supplies.md',
+               '[Earthquake.md]', '[Drinking_water.md]'):
+    assert phrase not in text, phrase
+for limit in ("I can't walk.", 'I cannot stand.', 'I use a wheelchair.', 'I’m unable to move.'):
+    text = ask(limit + ' Aftershock. ' + cold)
+    assert 'lowest level' not in text and 'within reach' in text and 'blankets' in text
+    assert 'Broken_Leg_First_Aid.md' not in text and 'CDC_Earthquake_Mobility.md' in text
+assert 'lowest level' not in ask(cold, injury)
+assert 'Answer each new question' in ask(cold, injury)
+assert 'lead with a call to 911' not in ask(cold, injury)
+assert 'lead with a call to 911' in ask(injury)
+assert 'Answer each new question' not in ask(cold)
+assert 'blankets' in ask('power is out after earthquake, my leg is broken i running out of water in winter calgary')
+assert 'lowest level' in ask('I cannot move my arm. ' + cold)
+assert 'lowest level' in ask('New scenario. ' + cold, injury)
+from muse_bridge import conversation_mobility
+def turns(*texts):
+    return conversation_mobility([dict(role='user',content=t) for t in texts])
+assert turns(injury, cold, 'Can I drink bottled water?').fracture
+assert not turns(injury, 'How do bicycles work?', cold).limited
+assert not conversation_mobility([dict(role='assistant',content=injury),dict(role='user',content=cold)]).limited
+assert 'lowest level' in ask(cold)
+assert 'lowest level' in ask('I can walk again. ' + cold, injury)
+assert 'lowest level' in ask('My arm is broken. ' + cold)
+text = ask('My basement is flooded. ' + cold)
+assert 'lowest level' not in text and 'Flood_Evacuation.md' in text
+text = ask(injury + ' A generator is running in my garage. I feel dizzy.')
+assert 'fresh air immediately' in text and 'assisted evacuation' in text
+"""], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=str(base/'Wikipedia'),
+                               PYTHONOPTIMIZE='0'), check=True)
+
     def test_expanded_library(self):
         import shutil
         root = Path(__file__).resolve().parent
@@ -184,6 +263,7 @@ assert 'Unopened refrigerator' in food and 'Room temperature for two hours' in f
         with tempfile.TemporaryDirectory() as directory:
             subprocess.run([sys.executable, '-B', '-c', """
 import hashlib
+import os
 from pathlib import Path
 import gecko
 gecko.RUNTIME = Path.cwd()
@@ -200,11 +280,21 @@ else:
     raise AssertionError('Accepted a bad checksum')
 assert not gecko.MODEL.exists()
 gecko.MODEL_HASH = hashlib.sha256(bytes(range(50))).hexdigest()
-gecko.prepare_model()
+os.environ.pop('MUSE_MODEL', None)
+assert gecko.select_model(True) == gecko.MODEL
 assert gecko.MODEL.read_bytes() == bytes(range(50))
 gecko.MODEL.write_bytes(b'existing')
 gecko.prepare_model()
 assert gecko.MODEL.read_bytes() == b'existing'
+muse = Path('Muse-Glimmer-1.5-30B-abliterated-Mix-12G.gguf')
+muse.touch()
+assert gecko.select_model(True) == muse.resolve()
+assert gecko.select_model(False) == gecko.MODEL
+custom = Path('other muse.gguf')
+os.environ['MUSE_MODEL'] = str(custom)
+assert gecko.select_model(True) == gecko.MODEL
+custom.touch()
+assert gecko.select_model(True) == custom.resolve()
 """], cwd=directory, env=dict(os.environ, MUSE_LIBRARY=directory,
                                PYTHONPATH=str(Path(__file__).resolve().parent),
                                PYTHONOPTIMIZE='0'), check=True)
@@ -221,6 +311,8 @@ assert gecko.MODEL.read_bytes() == b'existing'
             wiki = base/'Extracted/Wikipedia/Example'
             wiki.mkdir(parents=True)
             (wiki/'Tent.md').write_text('A lighter tent does not weigh as much.')
+            for topic in ('Heat_wave', 'Hygiene', 'Lightning', 'Wildfire'):
+                (wiki/(topic+'.md')).write_text('Heat in a forest.')
             (wiki/'Fire_extinguisher.md').write_text('Fire equipment.')
             notes = Path('Extracted/Manuals/Guidance')
             shutil.copytree(root/notes, base/notes)
@@ -291,6 +383,20 @@ for question, stem in questions.items():
     context = search(question, automatic=True, sources=sources)
     assert stem+'.md' in sources and len(context) <= 6100, (question, sources)
     assert 'Soils_p001.md' not in sources
+
+beans = 'How do I heat a can of beans in a forest?'
+for question in (beans, 'How do I warm up canned soup while camping?',
+                 'Can I reheat a tin of stew in the woods?'):
+    request = {'messages':[{'role':'user','content':question}]}
+    sources = []
+    assert rewrite(request, sources)
+    assert sources == ['Off_grid_cooking.md'], sources
+    text = request['messages'][0]['content']
+    assert 'Never heat a sealed can' in text and 'beans into a pot' in text
+assert 'Off_grid_cooking.md' not in field_guides('Does a heat wave spoil food?')
+assert 'Off_grid_cooking.md' not in field_guides('How do I grow beans in a forest?')
+assert 'Campfire.md' in search('How do I heat beans over a campfire?', True)
+assert 'Burn_first_aid.md' in search(beans + ' I burned my hand on the pot.', True)
 
 question = 'How do I make a fire? I do not have matches or a lighter'
 request = {'messages':[{'role':'user','content':question}]}

@@ -1,5 +1,6 @@
 import os, re, sqlite3, sys
 from pathlib import Path
+from typing import NamedTuple
 root=Path(__file__).resolve().parent
 db=sqlite3.connect(':memory:')
 db.execute("create virtual table passages using fts5(file,body,tokenize='porter unicode61')")
@@ -151,6 +152,8 @@ field_topics = [
     (r'(?:dry|dehydrat|preserv)\w*.{0,25}\b(?:fruits?|apples?|pears?|plums?)\b|sun[ -]dry|'
      r'(?:preserv\w*|stor\w*).{0,22}food.{0,30}without (?:a )?(?:fridge|refrigeration|electricity|power)', 'Fruit_drying'),
     (r'\b(?:off.grid cook\w*|camp cooking|cooking outdoors|cook\w* (?:over|on) (?:a )?(?:campfire|camp stove))\b|'
+     r'\b(?:reheat|heat|warm|cook)(?:ing)? (?:up )?(?:a |an |the |my |our |some |these )?'
+     r'(?:can of|tin of|canned|tinned|sealed can|baked beans|beans|soup|chili|stew|meal|food)\b|'
      r'cook\w*.{0,40}(?:without (?:power|electricity|gas)|power outage|blackout|no power|off.grid)|'
      r'(?:power outage|no power|without electricity|blackout).{0,40}cook', 'Off_grid_cooking'),
     (r'(?:maintain|mend|repair|patch|sew|dry|layer|wash)\w*.{0,32}\b(?:clothing|clothes|shirt|jacket|trousers|pants|layers)\b|'
@@ -276,7 +279,9 @@ def field_guides(prompt):
 # separately so a long handbook cannot crowd out a short household checklist.
 guide_topics = [
     (r'camp(?:ing)? stove|indoor heating|carbon monoxide|warm.*car', 'Canada_Power_Outages', 'camping stoves|garage|indoors'),
-    (r'ice storm|winter blackout|no heat|lost heat|freezing.*outage|stay warm(?! (?:outside|outdoors|in wet|without (?:a )?fire))|power outage.*cold', 'Alberta_Outages', 'extreme cold|blankets|camp stoves'),
+    (r'ice storm|winter blackout|no heat|lost heat|freezing.*outage|'
+     r'\A(?s:(?=.*\b(?:winter|freezing|cold)\b).*\b(?:power (?:is |went )?out(?:age)?|blackout|lost power)\b)|'
+     r'stay warm(?! (?:outside|outdoors|in wet|without (?:a )?fire))|power outage.*cold', 'Alberta_Outages', 'extreme cold|blankets|camp stoves'),
     (r'hypothermia|frostbite|extreme cold|below zero|[−-]\d+\s*°?c\b', 'Canada_Extreme_Cold', 'hypothermia|shivering|immediate medical|## hypothermia'),
     (r'fridge|refrigerator|freezer|food safety|food.*(?:outage|electricity|power)|(?:outage|power|electricity).*food', 'Canada_Food_Safety', 'unopened refrigerator|freezer|hours'),
     (r'water.{0,24}(?:per person|litres|days)|how much water|limited bottled water|emergency kit|72.hour', 'Canada_Emergency_Kit', 'litres|water and food'),
@@ -523,8 +528,37 @@ def suspected_leg_fracture(prompt):
         prompt, re.I))
 
 
-def search(prompt, automatic=False, sources=None, budget=15500):
+class Mobility(NamedTuple):
+    fracture: bool
+    limited: bool
+
+
+def mobility(prompt):
     fracture = suspected_leg_fracture(prompt)
+    limited = fracture or bool(re.search(
+        r"\b(?:can(?:not|['’]t| not)|unable to|too weak to) (?:safely )?"
+        r"(?:walk|move(?! (?:my|the|a|his|her) (?!legs?\b))|stand|get up|use (?:the )?stairs|bear weight)\b|"
+        r"\b(?:wheelchair|bedridden|bedbound|immobile|(?:limited|reduced|impaired) mobility)\b",
+        prompt, re.I))
+    return Mobility(fracture, limited)
+
+
+def applicable_outage_text(body, restricted, fracture, cold):
+    # The regional article mixes winter, summer and household chores in one
+    # passage. Keep actual source sentences, never attribute our own advice.
+    if cold:
+        body = re.split(r'In extreme heat\s*:', body, flags=re.I)[0]
+    sentences = re.split(r'(?<=[.!?])\s+', body)
+    return ' '.join(sentence for sentence in sentences if not (
+        (restricted and re.search(
+            r'lowest (?:level|floor)|downstairs|drain excess water|allowing faucets to drip|'
+            r'check your breaker panel|unplugging appliances', sentence, re.I))
+        or (fracture and re.search(r'\bdrink (?:water|fluids)', sentence, re.I))))
+
+
+def search(prompt, automatic=False, sources=None, budget=15500, *, limits=None):
+    fracture, limited = limits or mobility(prompt)
+    cold = bool(re.search(r'\b(?:cold|winter|freezing|stay warm|no heat|ice storm)\b', prompt, re.I))
     field = field_guides(prompt)
     context = '' if fracture or field else plan(prompt, sources, budget)
     if context:
@@ -542,7 +576,10 @@ def search(prompt, automatic=False, sources=None, budget=15500):
     seen = set()
     practical = bool(re.search(r'what (?:can|should|do) (?:i|we) do|help me|what now', prompt, re.I))
     for question in list(dict.fromkeys(questions))[:24]:
-        rows = ranked_passages(question, automatic, practical)
+        # With limited mobility, the practical-search boost for a single word
+        # like "home" can inject an unrelated walk-around inspection checklist.
+        focused = not limited or any(re.search(pattern, question, re.I) for pattern, _ in concepts)
+        rows = ranked_passages(question, automatic, practical and focused)
         if rows and rows[0] not in seen:
             seen.add(rows[0])
             lists.append(rows)
@@ -560,14 +597,13 @@ def search(prompt, automatic=False, sources=None, budget=15500):
             notes.append('Flood_Electrical.md')
         if re.search(r'drink|tap water|well water|water safe|water supply', prompt, re.I):
             notes.append('Flood_Drinking_Water.md')
-    if re.search(r'earthquake|aftershock', prompt, re.I) and re.search(
-            r'broken|fractur|injur|cannot move|can.t move|wheelchair|mobility', prompt, re.I):
+    if re.search(r'earthquake|aftershock', prompt, re.I) and (limited or re.search(r'broken|fractur|injur', prompt, re.I)):
         notes.append('CDC_Earthquake_Mobility.md')
     snow_water = (re.search(r'\b(?:snow|snowmelt|meltwater)\b', prompt, re.I)
                   and re.search(r'\b(?:drink\w*|potable|thirsty|hydration|eat(?:ing)? snow|snow (?:for|into) water)\b', prompt, re.I))
-    if snow_water and 'Snow_Drinking_Water.md' in manual_names:
+    if not fracture and snow_water and 'Snow_Drinking_Water.md' in manual_names:
         notes.append('Snow_Drinking_Water.md')
-    elif 'Flood_Drinking_Water.md' not in notes and (snow_water or re.search(
+    elif not fracture and 'Flood_Drinking_Water.md' not in notes and (snow_water or re.search(
             r'(?:drinking|drinkable|potable|safe) water|water (?:safe|shortage|supply|to drink)', prompt, re.I)):
         notes.append('CDC_Emergency_Water.md')
         if re.search(r'low|shortage|running out|ration|limited|scarce', prompt, re.I):
@@ -582,7 +618,7 @@ def search(prompt, automatic=False, sources=None, budget=15500):
                     sources.append(name)
     # FEMA P-2064 splits earthquake instructions across PDF pages 10–11.
     # Include the preceding section with its own citation, within the budget.
-    if ('FEMA_p010.md' in manual_names and 'FEMA_p011.md' in manual_names
+    if (not limited and 'FEMA_p010.md' in manual_names and 'FEMA_p011.md' in manual_names
             and re.search(r'earthquake|aftershock', prompt, re.I)
             and any(rows[0][0] == 'FEMA_p011.md' for rows in lists)):
         page = 'FEMA_p010.md'
@@ -597,18 +633,50 @@ def search(prompt, automatic=False, sources=None, budget=15500):
         'select file,body from guides where file=? order by rowid', (name,))]
     guide_rows.extend(guide_matches(prompt, fallback=not (reserved or field)))
     for file, body in guide_rows:
+        if file == 'Alberta_Outages.md' and (limited or flooding or cold):
+            body = applicable_outage_text(body, limited or flooding, fracture, cold)
+            if not body.strip():
+                continue
         excerpt = f'[{file}]\n{body}'
         if sum(len(v)+2 for v in found.values())+len(excerpt)<=6100:
             found[file,body]=excerpt
             if sources is not None and file not in sources:
                 sources.append(file)
+    # Do not pad targeted emergency guidance with encyclopedic background
+    # on the same topics or secondary matches from unrelated disaster chapters.
+    focused_emergency = automatic and limited and bool(found)
+    covered = set()
+    if focused_emergency:
+        for name, _ in found:
+            covered.update({
+                'Broken_Leg_First_Aid.md': ('Bone_fracture.md', 'Drinking_water.md', 'Boiling.md', 'Water_purification.md'),
+                'CDC_Earthquake_Mobility.md': ('Earthquake.md', 'Aftershock.md'),
+                'Alberta_Outages.md': ('Power_outage.md',),
+            }.get(name, ()))
     for i in range(max(map(len, lists), default=0)):
         for rows in lists:
             if len(rows)<=i: continue
             file,body=rows[i]
+            if file in covered or (focused_emergency and i > 0 and file.startswith('FEMA_p')):
+                continue
             if file == "Broken_Leg_First_Aid.md" and not fracture:
                 continue
-            if fracture and file == 'FEMA_p011.md':
+            if fracture and file in {'CDC_Emergency_Water.md', 'Red_Cross_Water_Supplies.md',
+                                     'Snow_Drinking_Water.md'}:
+                continue
+            if limited and file == 'FEMA_p017.md' and not re.search(r'wildfire|forest fire', prompt, re.I):
+                # This page combines wildfire chores, winter travel and heating.
+                body = body.partition('Winter Storm')[2].partition('• Take refuge')[0]
+                _, heading, rest = body.partition('• Avoid carbon monoxide')
+                if not cold or not heading:
+                    continue
+                body = heading + rest
+            if limited and file == 'FEMA_p031.md':
+                # Keep the warnings about re-entry, omit the walking inspection.
+                body = re.sub(r'Use a flashlight to inspect.*?structural damage\.', '', body, flags=re.S)
+            if limited and file == 'FEMA_p010.md' and 'Earthquake' in body:
+                continue
+            if limited and file == 'FEMA_p011.md':
                 # Generic walk-out directions presume mobility. Retain the
                 # aftershock and trapped-person paragraphs with their citation.
                 body = body.partition('Expect aftershocks')[2]
@@ -628,7 +696,7 @@ def search(prompt, automatic=False, sources=None, budget=15500):
                 # Generic manual matches (e.g. "cross" in Red Cross) should
                 # not displace the matched field procedure or safety notes.
                 continue
-            if automatic and snow_water and file == 'Generator_CO.md' and file not in reserved:
+            if automatic and (snow_water or limited) and file == 'Generator_CO.md' and file not in reserved:
                 continue
             if automatic and file == 'Snow_Drinking_Water.md' and not snow_water:
                 continue

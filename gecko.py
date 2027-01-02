@@ -1,4 +1,4 @@
-"""Local terminal chat with Qwen3-4B and SQLite retrieval."""
+"""Local terminal chat with SQLite retrieval."""
 import argparse
 import hashlib
 import platform
@@ -185,9 +185,23 @@ def prepare_model():
         output.replace(MODEL)
 
 
+def select_model(prefer_muse):
+    if prefer_muse:
+        configured = os.environ.get('MUSE_MODEL')
+        muse = (Path(configured).expanduser() if configured else
+                MODEL.with_name('Muse-Glimmer-1.5-30B-abliterated-Mix-12G.gguf'))
+        if muse.is_file():
+            return muse.resolve()
+        if configured:
+            print(f'Muse model missing at {muse}. Using bundled Qwen3-4B.', file=sys.stderr)
+    prepare_model()
+    return MODEL
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Check prerequisites without starting chat')
+    parser.add_argument('--prefer-muse', action='store_true', help='Use Muse if installed, otherwise Qwen3-4B')
     args = parser.parse_args()
     bundled = RUNTIME / 'macOS-arm64' / 'llama-server'
     native = platform.system() == 'Darwin' and platform.machine() == 'arm64'
@@ -196,14 +210,15 @@ def main():
     if not server:
         parser.error('Use an Apple Silicon Mac or set LLAMA_SERVER to a compatible executable.')
     try:
-        prepare_model()
+        model = select_model(args.prefer_muse)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     if not files:
         parser.error('No searchable documents found. Check MUSE_LIBRARY.')
-    print(f'G.E.C.K.O.  |  Qwen3-4B  |  {len(files):,} local documents')
+    label = 'Qwen3-4B' if model == MODEL else model.stem
+    print(f'G.E.C.K.O.  |  {label}  |  {len(files):,} local documents')
     if args.check:
-        print(server, MODEL.name, sep='\n')
+        print(server, model.name, sep='\n')
         return
 
     with socket.socket() as probe:
@@ -211,7 +226,7 @@ def main():
             parser.error(f'Port {PORT} is occupied. Close the existing model server first.')
     print('Loading model…')
     with tempfile.TemporaryFile() as log:
-        process = subprocess.Popen([server, '--offline', '--no-webui', '--model', str(MODEL), '--alias', 'gecko',
+        process = subprocess.Popen([server, '--offline', '--no-webui', '--model', str(model), '--alias', 'gecko',
                                     '--host', HOST, '--port', str(PORT), '-c', '16384',
                                     '-np', '1', '-ngl', '99', '-fa', 'on', '--jinja'],
                                    stdin=subprocess.DEVNULL, stdout=log, stderr=log)
